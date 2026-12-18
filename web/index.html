@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEMAFORMS</title>
+<link rel="stylesheet" href="gallery.css?v=5">
+<body>
+<header><h1><i></i>SEMAFORMS</h1><a href="https://origemdaluz.dns-systems.net/semaforms/about.html">About</a><div class="grow"></div>
+<div id="swatches" role="group" aria-label="Theme presets"></div>
+<button id="theme" aria-expanded="false" aria-controls="editor">Customise</button></header>
+<section hidden id="editor">
+<div class="line"><h2>Themes</h2><select aria-label="Theme preset" id="preset"></select><button id="reset">Reset</button><button id="close">Close ×</button></div>
+<div id="roles"></div>
+<div class="line"><input id="name" maxlength="32" placeholder="Theme name" aria-label="Theme name"><button class="accent" id="save">Save preset</button><button id="apply">Apply to synth demo</button><button id="json">↓ JSON</button><button id="palette">↓ JUCE palette .h</button></div>
+<p id="message" role="status">Saved presets stay in this browser. JUCE headers are uncompiled previews.</p>
+</section>
+<main>
+<div class="line tools"><button id="studies">Studies 144</button><button id="native">JUCE ↓</button><div class="grow"></div><input type="search" placeholder="Search name or ID" id="search" aria-label="Search name or ID"></div>
+<nav id="walls"></nav>
+<div id="grid"></div>
+</main>
+<footer>GRITCORP + &nbsp; / &nbsp; SEMAFORMS &nbsp; · &nbsp; R04.1 &nbsp; <a href="https://github.com/GritCorp/semaforms-library/blob/main/ATTRIBUTION.md">Licences</a></footer>
+<script type="module" src="gallery.js?v=5"></script>
+</body></html>
