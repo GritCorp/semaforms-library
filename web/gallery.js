@@ -254,7 +254,7 @@ const release=name=>{location.href='https://github.com/GritCorp/semaforms-librar
 const sourceDownload=id=>release('study-'+id);
 function labLink(links,key){
  const item=db.items.find(r=>r.key===key),a=el(links,'a','Synth demo ↗');
- a.target='_blank';a.rel='noopener';a.href='https://origemdaluz.dns-systems.net/semaforms/lab.html?view='+item.view+'&theme='+mode+'&part='+item.part
+ a.target='_blank';a.rel='noopener';a.href='https://zya.is/semaforms/lab.html?view='+item.view+'&theme='+mode+'&part='+item.part
 }
 function card(parent,item){
  const article=el(parent,'article');
@@ -273,7 +273,7 @@ function card(parent,item){
   const a=el(links,'a','Synth demo ↗');a.target='_blank';a.rel='noopener';
   a.setAttribute('aria-label','Open '+item.name+' in the synth demo');
   const targets={mixer:'mixView',sequencer:'seqView',generator:'genView',rhythm:'rhythmView',highlight:'colourList'};
-  a.href='https://origemdaluz.dns-systems.net/semaforms/lab.html?view='+item.view+'&theme='+mode+'&part='+(item.part||targets[item.key]||'signature')
+  a.href='https://zya.is/semaforms/lab.html?view='+item.view+'&theme='+mode+'&part='+(item.part||targets[item.key]||'signature')
  }else el(links,'small','Gallery only')
 }
 function select(next,family='All'){

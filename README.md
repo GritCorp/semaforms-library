@@ -2,7 +2,7 @@
 
 A graphical language for audiovisual instruments by Gritcorp.
 
-[Explore the interactive collection](https://origemdaluz.dns-systems.net/semaforms/) · [Downloads](https://github.com/GritCorp/semaforms-library/releases) · [Attribution](ATTRIBUTION.md)
+[Explore the interactive collection](https://zya.is/semaforms/) · [Downloads](https://github.com/GritCorp/semaforms-library/releases) · [Attribution](ATTRIBUTION.md)
 
 144 studies across seven families explore how signal, interaction and graphic notation relate. Move the interference slider to turn a clean circle into moving grains, or change the pulse count to see the spacing between hits change around a ring.
 
