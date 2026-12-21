@@ -1,22 +1,92 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEMAFORMS</title>
-<link rel="stylesheet" href="gallery.css?v=5">
-<body>
-<header><h1><i></i>SEMAFORMS</h1><a href="https://zya.is/semaforms/about.html">About</a><div class="grow"></div>
-<div id="swatches" role="group" aria-label="Theme presets"></div>
-<button id="theme" aria-expanded="false" aria-controls="editor">Customise</button></header>
-<section hidden id="editor">
-<div class="line"><h2>Themes</h2><select aria-label="Theme preset" id="preset"></select><button id="reset">Reset</button><button id="close">Close ×</button></div>
-<div id="roles"></div>
-<div class="line"><input id="name" maxlength="32" placeholder="Theme name" aria-label="Theme name"><button class="accent" id="save">Save preset</button><button id="apply">Apply to synth demo</button><button id="json">↓ JSON</button><button id="palette">↓ JUCE palette .h</button></div>
-<p id="message" role="status">Saved presets stay in this browser. JUCE headers are uncompiled previews.</p>
-</section>
+<title>SEMAFORMS+ / Galleries &amp; Canvas</title>
+<meta name="description" content="A graphical language for audiovisual instruments by GRITCORP. Explore 144 interactive elements and 74 three-dimensional sound studies. Compose with them on Canvas.">
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;margin:auto;padding:0 4vw;max-width:1640px;background:#232323;color:#AAAAAA;font:13px 'SFMono-Regular',Consolas,monospace;display:flex;flex-direction:column;min-height:100svh;height:100svh}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;border-bottom:2px solid}
+h1,h2{font:bold 26px/1 Arial,sans-serif;letter-spacing:-.05em;margin:0}
+i{display:inline-block;background:#FF6251;width:.86em;height:.86em;vertical-align:-.05em;margin-right:.32em;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+a{color:inherit;text-decoration:none}
+header>a{padding:8px 12px;border:1px solid #41433F}
+header>a:hover{background:#AAAAAA;color:#232323}
+main{flex:1 1 0px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+main a{min-width:0;display:flex;flex-direction:column;padding:clamp(20px,4vh,50px) 3vw 5vh 0;--accent:#FF6251}
+main a+a{border-left:1px solid #41433F;padding-left:3vw;padding-right:0;--accent:#FF6251}
+canvas{width:100%;height:0;flex:1 1 0px;min-height:280px}
+h2{font-size:clamp(24px,2.23vw,37px)}
+b{font:normal 1em Arial,sans-serif;color:var(--accent)}
+.row:last-child{font-size:clamp(24px,2.23vw,37px);border-top:1px solid;padding-top:18px}
+a:is(:hover,:focus-visible) h2{color:var(--accent)}
+footer{border-top:2px solid;padding:18px 0}
+@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}main a,main a+a{padding:12px 0;border-left:none}main a+a{border-top:1px solid}canvas{min-height:clamp(84px,12svh,155px)}h2{font-size:clamp(24px,7vw,37px)}body{font-size:11px}header,footer{padding:13px 0}footer span{max-width:64%}.row:last-child{padding-top:10px}h1{font-size:22px}}
+header{flex-wrap:wrap;gap:8px}header h1{margin-right:auto}
+@media(max-width:540px){header h1{font-size:clamp(16px,5vw,22px)}header>a{padding:10px 7px}header{gap:5px}}
+main a:nth-child(2){padding-right:2vw;padding-left:2vw}
+main a:first-child{padding-right:2vw}
+main a:last-child{padding-left:2vw}
+.row:first-child{font-size:clamp(10px,1.05vw,14px)}
+@media(max-width:760px){main a:nth-child(n){padding:9px 0}.row:first-child{font-size:11px}}
+</style><style>.sfHome{display:inline-flex;align-items:center;gap:inherit;font:inherit;letter-spacing:inherit;white-space:nowrap;color:inherit;text-decoration:none;background:none;border:0;padding:0}.sfHome:hover{color:var(--blue,#FF6251)}.sfHome:focus-visible{outline:2px solid currentColor;outline-offset:4px}</style>
+<header><h1><a href="index.html" aria-label="SEMAFORMS+ home" class="sfHome"><i></i>SEMAFORMS+</a></h1><a href="https://zya.is/semaforms/about.html">About</a></header>
 <main>
-<div class="line tools"><button id="studies">Studies 144</button><button id="native">JUCE ↓</button><div class="grow"></div><input type="search" placeholder="Search name or ID" id="search" aria-label="Search name or ID"></div>
-<nav id="walls"></nav>
-<div id="grid"></div>
+<a href="v1.html"><div class="row"><span>Signal &amp; notation</span><span>144 studies</span></div><canvas aria-hidden="true"></canvas><div class="row"><h2>SEMAFORMS+ v1</h2><b aria-hidden="true">↗</b></div></a>
+<a href="v2.html"><div class="row"><span>3D, physics &amp; sound</span><span>74 studies</span></div><canvas aria-hidden="true"></canvas><div class="row"><h2>SEMAFORMS+ v2</h2><b aria-hidden="true">↗</b></div></a>
+<a href="canvas/index.html"><div class="row"><span>Compose with v2</span><span>Infinite canvas</span></div><canvas aria-hidden="true"></canvas><div class="row"><h2>SEMAFORMS+ Canvas</h2><b aria-hidden="true">↗</b></div></a>
 </main>
-<footer>GRITCORP + &nbsp; / &nbsp; SEMAFORMS &nbsp; · &nbsp; R04.1 &nbsp; <a href="https://github.com/GritCorp/semaforms-library/blob/main/ATTRIBUTION.md">Licences</a></footer>
-<script type="module" src="gallery.js?v=5"></script>
-</body></html>
+<footer><span>A graphical language for audiovisual instruments</span>GRITCORP +</footer>
+<script>
+const active='#FF6251',highlight='#E32400',ink='#AAAAAA';
+const {sin,cos,PI}=Math,reduce=matchMedia('(prefers-reduced-motion: reduce)');
+document.querySelectorAll('canvas').forEach((el,k)=>{
+ const c=el.getContext('2d');let w,h,d,x=0,y=0,last=-100;
+ function draw(t){
+ c.setTransform(d,0,0,d,w*d/2,h*d/2);c.clearRect(-w/2,-h/2,w,h);
+ const r=Math.min(w*.33,h*.39);
+ c.lineWidth=1.2;
+ if(!k){
+ for(let j=-15;j<=15;j++){
+ c.beginPath();for(let i=-150;i<=150;i++){
+ const u=i/150,a=(u-x*.25)*PI,f=cos(u*PI/2)**2;
+ c.lineTo(u*w*.45,r*(j*.022+f*(.55*sin(2*a+t+j*.13)+.24*cos(3*a-t*.63+j*.06)+y*.3)))}
+ c.strokeStyle=j===0?highlight:j%5===0?ink:active;c.stroke()}
+ }else if(k===2){
+ const s=Math.min(w/355,h/204);
+ c.save();c.scale(s,s);
+ const stroke=(colour,width=1)=>{c.strokeStyle=colour;c.lineWidth=width;c.stroke()};
+ const rect=(a,b,W,H,col)=>{c.beginPath();c.rect(a,b,W,H);stroke(col)};
+ const points=(n,fn,col,width)=>{c.beginPath();for(let j=0;j<=n;j++)c.lineTo(...fn(j/n));stroke(col,width)};
+ for(let i=0;i<3;i++){
+  c.save();c.translate((i-1)*110+7*x*cos(i*2),[18,-19,12][i]+8*sin(t+i*2)+y*9*cos(i));
+  c.fillStyle='#232323';c.fillRect(-51,-65,102,130);
+  rect(-51,-65,102,130,i===1?active:'#777');rect(-51,-48,102,0,'#555');
+  c.fillStyle=active;c.fillRect(-44,-58,5,5);
+  for(let j=0;j<2;j++)rect(29+j*9,-58,4,4,ink);
+  rect(-43,51,86,0,'#666');rect(-43,51,43+29*sin(t+i),0,active);
+  c.fillStyle=ink;c.fillRect(-2+29*sin(t+i),48,4,6);
+  if(i===0)for(let j=0;j<32;j++){
+   let a=j*PI/16,v=cos(5*a+t)*sin(3*a-t),R=25+18*Math.max(0,v);
+   points(4,k=>{const b=a+[0,0,.15,.15,0][k*4],r=k===.25||k===.5?R:13;return [r*cos(b),.7*r*sin(b)-Math.max(0,r-25)*.6]},v>0?active:ink)
+  }
+  if(i===1)for(let j=9;j>=0;j--)points(60,u=>[-41+61*u+2.35*j,17-j*4+10*sin(2*PI*u+t+j*.36)+5*sin(6*PI*u-t)],j?'#888':active,j?1:2)
+  if(i===2)for(let j=0;j<11;j++){const v=13+10*(1+sin(t*2+j*.4));rect(-38+j*4,-v+8-j*1.6,36,2*v,j%5?active:ink)}
+  c.restore()
+ }
+ c.restore()
+ }else{
+ const tilt=.54+.23*sin(t*.71)+y*.55;
+ for(let j=0;j<68;j++){
+ const a=j*PI/34+t*.18, z=sin(a),q=.235+.095*sin(3*a+t+x*3);
+ c.beginPath();for(let i=0;i<=64;i++){
+ const b=i*PI/32,l=.70+q*cos(b),v=q*sin(b)+.19*cos(3*a+t),X=l*cos(a),Y=l*z*sin(tilt)+v*cos(tilt);
+ c.lineTo(r*(X*.94-Y*.34),r*(X*.34+Y*.94))}
+ c.strokeStyle=j%17===0?active:z>0?highlight:ink;c.stroke()}
+ }}
+ function size(){w=el.clientWidth;h=el.clientHeight;d=Math.min(devicePixelRatio,2);el.width=w*d;el.height=h*d;draw(0)}
+ new ResizeObserver(size).observe(el);size();
+ el.onpointermove=e=>{x=e.offsetX/w*2-1;y=e.offsetY/h*2-1};el.onpointerleave=()=>x=y=0;
+ function step(ms){if(!reduce.matches&&ms-last>32){draw(ms*.0008);last=ms}requestAnimationFrame(step)}step(0)
+})
+</script></html>

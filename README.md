@@ -4,11 +4,25 @@ A graphical language for audiovisual instruments by Gritcorp.
 
 [Explore the interactive collection](https://zya.is/semaforms/) · [Downloads](https://github.com/GritCorp/semaforms-library/releases) · [Attribution](ATTRIBUTION.md)
 
-144 studies across seven families explore how signal, interaction and graphic notation relate. Move the interference slider to turn a clean circle into moving grains, or change the pulse count to see the spacing between hits change around a ring.
+## Browser collection · v0.2.0
 
-## Browser
+- [Gallery v1](web/v1.html) contains 144 studies in seven families, with interactive controls and JUCE source previews.
+- [Gallery v2](web/v2.html) adds 74 audiovisual studies with 3D geometry, particles, physical simulations and sound. Choose Explore to change a study or Downloads to save a standalone set.
+- [Infinite Canvas](web/canvas/index.html) lets you compose with the 74 v2 elements. Drag an element from the toolbar, switch on sound, then open Controls below its drawing. Several panels can stay open together.
 
-Serve the web directory over HTTP. For example, run `python3 -m http.server 8000 --directory web` and open http://localhost:8000/. The gallery runs locally. The synth demo, About page and release downloads link to the hosted project.
+### Run locally
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory web` and open [the collection](http://127.0.0.1:8000/). The three panels open local pages. About, the synth demo, licences and v1 release downloads link to hosted resources.
+
+### Compose on Canvas
+
+Try duplicating Cycle Stack and setting the copy to **3:2**. Set its drift speed to **0.10 Hz** and amplitude to **±5 cents**. Its pitch moves slowly around the fifth while the original stays steady.
+
+- Transpose offers 69 just intonation ratios from 1:4 to 4:1. The default 1:1 keeps each element’s own tuning.
+- Drift speed runs from 0.01 to 2 Hz. Drift amplitude runs from 0 to 100 cents in either direction. Zero switches drift off. For unpitched sounds, the controls can change the spectral colour.
+- Use File to save or open a JSON composition. The browser also saves a local working copy. Export a file before switching browsers or devices.
+
+The v2 studies and Canvas are browser instruments. The JUCE headers below cover v1.
 
 ## JUCE preview
 
