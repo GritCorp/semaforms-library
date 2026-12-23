@@ -10,6 +10,10 @@ A graphical language for audiovisual instruments by Gritcorp.
 - [Gallery v2](web/v2.html) adds 74 audiovisual studies with 3D geometry, particles, physical simulations and sound. Choose Explore to change a study or Downloads to save a standalone set.
 - [Infinite Canvas](web/canvas/index.html) lets you compose with the 74 v2 elements. Drag an element from the toolbar, switch on sound, then open Controls below its drawing. Several panels can stay open together.
 
+### Canvas source · Refactor r1
+
+The Canvas has 12 native ES modules under [web/canvas/src](web/canvas/src/), with a shared sound engine and separate composition, tuning, element, theme and recording modules. The generated [standalone HTML](web/canvas/index.html) needs no dependencies. Rebuild with `cd web/canvas && node build.mjs`; run `node --test tests/*.test.mjs`. See [development notes](web/canvas/README.md).
+
 ### Run locally
 
 From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory web` and open [the collection](http://127.0.0.1:8000/). The three panels open local pages. About, the synth demo, licences and v1 release downloads link to hosted resources.
