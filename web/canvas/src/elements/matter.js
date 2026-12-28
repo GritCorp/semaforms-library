@@ -1,3 +1,4 @@
+import { controlSignal } from '../core/performance.js';
 import { createSound } from '../audio/engine.js';
 
 function mountMatter(host,params){
@@ -59,9 +60,9 @@ function setupProjection(){
 }
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function project(v){const c=[v[0],v[1],v[2]],z=dot(c,transform.eye),s=transform.scale*(camera.projection==='persp'?7.5/Math.max(1.7,7.5-z):1);return [W/2+camera.panX+dot(c,transform.right)*s,H/2+camera.panY-dot(c,transform.up)*s,z,s]}
-function path(points,col,width=1,opacity=1,fill=null,close=false,dash=null,layer=0){if(points.length<2)return;const pp=points.map(project);primitives.push({kind:'path',pp,z:pp.reduce((s,p)=>s+p[2],0)/pp.length+layer*100,col,width,opacity,fill,close,dash})}
+function path(points,col,width=1,opacity=1,fill=null,close=false,dash=null,layer=0){if(points.length<2)return;host.geometry?.push([close?[...points,points[0]]:points,col,opacity,0]);const pp=points.map(project);primitives.push({kind:'path',pp,z:pp.reduce((s,p)=>s+p[2],0)/pp.length+layer*100,col,width,opacity,fill,close,dash})}
 function line(a,b,col,w=1,o=1,dash=null,layer=0){path([a,b],col,w,o,null,false,dash,layer)}
-function point(v,col,r=3,opacity=1,shape='circle',outline=false,layer=0){const pp=project(v);primitives.push({kind:'point',pp,z:pp[2]+layer*100,col,r,opacity,shape,outline})}
+function point(v,col,r=3,opacity=1,shape='circle',outline=false,layer=0){host.geometry?.push([[v],col,opacity,r]);const pp=project(v);primitives.push({kind:'point',pp,z:pp[2]+layer*100,col,r,opacity,shape,outline})}
 function label(v,txt,col=themeColors.muted,align='center',dx=0,dy=0){const p=project(v);if(!mini)labels.push({p,txt,col,align,dx,dy})}
 function drawAll(){primitives.sort((a,b)=>a.z-b.z);ctx.lineJoin='round';ctx.lineCap='round';for(const p of primitives){ctx.globalAlpha=p.opacity;ctx.strokeStyle=p.col;ctx.fillStyle=p.fill||p.col;ctx.lineWidth=p.width||1;ctx.beginPath();if(p.kind==='path'){ctx.setLineDash(p.dash||[]);ctx.moveTo(p.pp[0][0],p.pp[0][1]);for(let i=1;i<p.pp.length;i++)ctx.lineTo(p.pp[i][0],p.pp[i][1]);if(p.close)ctx.closePath();if(p.fill)ctx.fill();if(p.width>0)ctx.stroke()}else{ctx.setLineDash([]);let [x,y]=p.pp,r=clamp(p.r*(camera.projection==='persp'?p.pp[3]/transform.scale:1),1.5,12);if(p.shape==='square')ctx.rect(x-r,y-r,2*r,2*r);else if(p.shape==='diamond'){ctx.moveTo(x,y-r*1.35);ctx.lineTo(x+r*1.1,y);ctx.lineTo(x,y+r*1.35);ctx.lineTo(x-r*1.1,y);ctx.closePath()}else if(p.shape==='triangle'){ctx.moveTo(x,y+r);ctx.lineTo(x+r,y-r);ctx.lineTo(x-r,y-r);ctx.closePath()}else if(p.shape==='plus'){ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r)}else ctx.arc(x,y,r,0,TAU);ctx.lineWidth=p.outline?1.5:1.6;if(p.outline||p.shape==='plus')ctx.stroke();else ctx.fill()}}ctx.globalAlpha=1;ctx.setLineDash([]);ctx.font=(W<480?'10':'11')+'px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';for(const l of labels){if(l.p[0]<8||l.p[1]<8||l.p[0]>W-8||l.p[1]>H-8)continue;ctx.textAlign=l.align;ctx.strokeStyle=themeColors.ground;ctx.lineWidth=3.5;ctx.strokeText(l.txt,l.p[0]+l.dx,l.p[1]+l.dy);ctx.fillStyle=l.col;ctx.fillText(l.txt,l.p[0]+l.dx,l.p[1]+l.dy)}}
 function metrics(values){const el=$('readouts');if(el.children.length!==values.length){el.innerHTML=values.map(()=>'<div class="metric"><span></span><strong></strong></div>').join('')}values.forEach(([n,v],i)=>{const a=el.children[i];a.children[0].textContent=n;a.children[1].textContent=v})}
@@ -179,7 +180,11 @@ const actions=[s=>impulse(s.bodies,.72),s=>impulse(s.bodies,2.5),(s,p)=>strike(s
 const STEP=1/120;
 let lastRender=-Infinity;
 function tick(now){if(!host.isConnected||!visibleNow){last=now;return}let dt=clamp((now-last)/1000,0,.065);last=now;if(playing&&!held){acc+=dt*rate;while(acc>=STEP){steppers[idx](sim,current().p,STEP);time+=STEP;frame++;acc-=STEP}}
-if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];setupProjection();renderers[idx](sim,current().p);drawAll();audioEngine?.update();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
+if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];
+ if(host.geometry)host.geometry.length=0
+ host.motionTime=time
+ host.cv=controlSignal(current().id,current().p,host.motionTime)
+ setupProjection();renderers[idx](sim,current().p);drawAll();audioEngine?.update();host.onFrame?.();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
 if(!query.has('thumb'))requestAnimationFrame(tick)}
 
 const query=params,mini=query.has('mini'),embedded=true;

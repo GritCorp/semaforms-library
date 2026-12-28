@@ -25,7 +25,7 @@ function initRecorder({$,stage,pal,getScene,setPlayback}){
   const rect=n=>n.getBoundingClientRect()
   function image(n){const r=rect(n);if(n.width&&n.height&&r.width&&r.height)c.drawImage(n,r.x,r.y,r.width,r.height)}
   function node(n,k=1){
-   if(!n||n.hidden)return
+   if(!n||n.hidden||n.inert)return
    const {x,y,width:w,height:h}=rect(n),tag=n.localName
    if(!w||!h||x>innerWidth||y>innerHeight||x+w<0||y+h<0)return
    const t=getComputedStyle(n)
@@ -34,6 +34,7 @@ function initRecorder({$,stage,pal,getScene,setPlayback}){
    try{
     c.globalAlpha*=Number(t.opacity)
     if(tag==='sf-unit'){image(n.shadowRoot.getElementById('canvas'));return}
+    if(tag==='canvas'){image(n);return}
     if(tag==='img'){if(n.naturalWidth)image(n);return}
     if(tag==='svg'){
      c.translate(x,y);c.scale(w/24,h/24);c.strokeStyle=t.color;c.lineCap=c.lineJoin='round';c.lineWidth=+n.getAttribute('stroke-width')

@@ -1,7 +1,11 @@
-import { items } from './elements/catalog.js';
+import { mountFaces } from './ui/faces.js';
+import { stageView } from './ui/scene.js';
+import { items, filterShelf } from './elements/catalog.js';
 import { mountSpace } from './elements/space.js';
 import { mountMatter } from './elements/matter.js';
 import { mountSeries } from './elements/series.js';
+import { spectralAssignments, spectralMaterials, spectralMaterial } from './audio/spectral.js';
+import { chaoticAssignments, chaoticPresets, chaoticPreset, chaoticSeed } from './audio/chaotic.js';
 import { sharedAudio } from './audio/master.js';
 import { jiSpan, jiIntervals, initDrift } from './core/tuning.js';
 import { record, serializeComposition, parseComposition } from './core/composition.js';
@@ -18,6 +22,8 @@ let paper=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,
 const makers={space:mountSpace,matter:mountMatter,series:mountSeries}
 const catalog=new Map(items.map(t=>[t[1],t])),order=['WAV-01','FRQ-05','SPC-01','MEC-07','FLD-04','SEQ-03','MEC-03','PHY-04','WAV-08','PRT-01','MEC-01','SIG-10']
 const list=[...order.map(i=>catalog.get(i)),...items.filter(t=>!order.includes(t[1]))]
+family.add(new Option('Spectral','spectral'))
+family.add(new Option('Chaotic','chaotic'))
 for(const f of new Set(items.map(t=>t[2])))family.add(new Option(f,f))
 const previews=new Map()
 function thumbnail(parent,id){
@@ -36,7 +42,7 @@ function mount(parent,id,thumb=false){
 }
 function shelf(){ family.options[0].textContent=innerWidth<750?'All':'All families'
  tray.replaceChildren()
- const all=list.filter(t=>!family.value||t[2]===family.value),n=Math.max(2,Math.floor(tray.clientWidth/(innerWidth<750?89:123))),pages=Math.ceil(all.length/n)
+ const all=filterShelf(list,family.value,spectralAssignments,chaoticAssignments),n=Math.max(2,Math.floor(tray.clientWidth/(innerWidth<750?89:123))),pages=Math.ceil(all.length/n)
  page=(page+pages)%pages;$('total').textContent=all.length
  $('next').disabled=$('prev').disabled=pages<=1
  all.slice(page*n,page*n+n).forEach(t=>{
@@ -80,17 +86,18 @@ stage.onpointerdown=e=>{if(e.target!==stage&&e.target!==world)return;choose(null
 function pinch(){const [[a,b],[c,d]]=touches.values();return [(a+c)/2,(b+d)/2-stage.offsetTop,Math.max(1,Math.hypot(a-c,b-d))]}
 stage.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let a=touches.size===2&&pinch();touches.set(e.pointerId,[e.clientX,e.clientY]);if(a){let b=pinch();zoom(z*b[2]/a[2],a[0],a[1]);x+=b[0]-a[0];y+=b[1]-a[1]}else{x+=e.clientX-p[0];y+=e.clientY-p[1]}project()}
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>touches.delete(e.pointerId)
-const key='sf.canvas.3'+(innerWidth<750?'small':'large')
+const layout=innerWidth<750?'small':'large',key='sf.canvas.prism.r1.'+layout
 const snapshot=()=>serializeComposition({paper,x,y,z,units})
 function persist(){clearTimeout(clock);clock=setTimeout(()=>{try{localStorage.setItem(key,snapshot())}catch{$('hint').textContent='Use File to save a copy'}},280)}
 function before(){history.push(snapshot());if(history.length>35)history.shift();future=[];buttons()}
-function buttons(){$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
+function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
 function choose(u){focus=u;units.forEach(v=>{v.box.classList.toggle('selected',u===v);v.box.style.zIndex=u===v?1:0})}
-function position(u){Object.assign(u.box.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px'});u.box.style.setProperty('--height',u.h+'px')}
+function position(u){Object.assign(u.box.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px'});u.box.style.setProperty('--height',u.h+'px');u.box.style.setProperty('--depth',(u.w-2)/Math.sqrt(12)+'px')}
 function update(u){
  if(!running||!sound||u.muted)u.host.lastPitchTime=null
- u.host.pitchRatio=jiIntervals.find(q=>q.label===u.ratio).mult;u.api.volume(u.gain);u.api.rate(u.speed);u.api.sound(sound&&!u.muted);u.api.play(running)
- u.speaker.innerHTML=icon(u.muted?'off':'sound');u.speaker.title=u.muted?'Unmute':'Mute';u.speaker.setAttribute('aria-label',u.speaker.title);u.speaker.classList.toggle('on',sound&&!u.muted)
+ u.host.spectralSpeed=u.speed;u.host.chaoticSpeed=u.speed;u.host.pitchRatio=jiIntervals.find(q=>q.label===u.ratio).mult;u.applyGain();u.api.rate(u.speed);u.api.sound(sound&&!u.muted);u.api.play(running)
+ u.syncVolume(sound)
+
 }
 function transport(){
  for(const [id,k,name] of [['play',running?'pause':'play',running?'Pause':'Play'],['listen',sound?'sound':'off',sound?'Sound on':'Sound off']]){
@@ -104,7 +111,7 @@ function slider(parent,name,source,oninput){
  let l=el(parent,'label'),o=el(l,'output');l.append(name)
  const r=el(l,'input');r.type='range';r.setAttribute('aria-label',name)
  function sync(){for(const k of ['min','max','step','value'])r[k]=source[k];r.disabled=!!source.disabled;r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');o.textContent=source.format?source.format(+r.value):source.labels?.[0]?.querySelector('output')?.textContent||r.value;if(source.format)r.setAttribute('aria-valuetext',o.textContent)}
- r.onpointerdown=before;r.onkeydown=e=>{if(e.key.startsWith('Arrow'))before()};r.oninput=()=>{oninput(+r.value);sync();persist()};sync();return r
+ r.sync=sync;r.onpointerdown=before;r.onkeydown=e=>{if(e.key.startsWith('Arrow'))before()};r.oninput=()=>{oninput(+r.value);sync();persist()};sync();return r
 }
 function controls(u,box,quick=false){
  box.replaceChildren()
@@ -127,8 +134,16 @@ function arrange(){
    u.shift=Math.max(u.shift,v.y+v.shift+v.box.offsetHeight+12-u.y)
   }
   u.box.style.top=(u.y+u.shift)+'px'
-  if(u.expanded||u.shift)above.push(u)
+  if(!u.panel.hidden||!u.infoPanel.hidden||u.shift)above.push(u)
  }
+}
+// Only a deliberate disclosure click can make room below a card. Never reframe on flip.
+function showDetails(u,toggle,panel){
+ const dock=$('dock').getBoundingClientRect(),card=u.box.getBoundingClientRect()
+ const bottom=(card.right<dock.left||card.left>dock.right?stage.getBoundingClientRect().bottom:dock.top)-8
+ const overflow=panel.getBoundingClientRect().bottom-bottom
+ const room=toggle.getBoundingClientRect().top-stage.getBoundingClientRect().top-10
+ if(overflow>0&&room>0){y-=Math.min(overflow,room);project()}
 }
 function unfold(u,open){
  u.expanded=!!open
@@ -140,7 +155,22 @@ function inspect(u){
  const panel=u.panel;panel.replaceChildren()
  const settings=el(panel,'div','params');controls(u,settings)
  for(const [k,l,min,max,step] of [['gain','Volume',0,100,1],['speed','Playback speed',.1,3,.05]]){
- const src={min,max,step,value:u[k]};slider(settings,l,src,v=>{src.value=u[k]=v;update(u)})}
+ const src={min,max,step,get value(){return u[k]}};const sliderEl=slider(settings,l,src,v=>{u[k]=v;update(u)});if(k==="gain")u.gainSlider=sliderEl}
+ if(spectralAssignments[u.id]){
+  const src={min:0,max:2,step:.025,value:u.freezeWindow,format:v=>v===0?'Full flow':(v*1000).toFixed(0)+' ms'};
+  const freeze=slider(settings,'Freeze window',src,v=>{src.value=u.freezeWindow=u.host.spectralFreeze=v;persist()});
+  freeze.parentElement.style.gridColumn='1 / -1';freeze.title='Full flow or bounded spectral scan (clamped to material length)';
+  const st=el(settings,'small');st.style.gridColumn='1 / -1';st.textContent=u.host.spectralStatus||'Sound off';
+  if(u.spectralListener)u.host.removeEventListener('spectralstatus',u.spectralListener);
+  u.spectralListener=()=>{st.textContent=u.host.spectralStatus||'Sound off / paused'};
+  u.host.addEventListener('spectralstatus',u.spectralListener);
+ }
+ if(chaoticAssignments[u.id]){
+  const st=el(settings,'small');st.style.gridColumn='1 / -1';st.textContent=u.host.chaoticStatus||'Sound off';
+  if(u.chaoticListener)u.host.removeEventListener('chaoticstatus',u.chaoticListener);
+  u.chaoticListener=()=>{st.textContent=u.host.chaoticStatus||'Sound off / paused'};
+  u.host.addEventListener('chaoticstatus',u.chaoticListener);
+ }
  const pitch={min:-jiSpan,max:jiSpan,step:1,value:jiIntervals.findIndex(q=>q.label===u.ratio)-jiSpan,format:v=>jiIntervals[v+jiSpan].label}
  const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;u.ratio=jiIntervals[v+jiSpan].label;u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
  control.parentElement.style.gridColumn='1 / -1'
@@ -158,55 +188,123 @@ function inspect(u){
  }
  const tools=el(panel,'div','line')
  for(const [id,label] of [['excite','Trigger'],['resetCam','Reset camera'],['restart','Restart']]){
- const s=u.host.shadowRoot.getElementById(id);if(s)action(tools,label,()=>{before();s.click();persist()})}
+ const s=u.host.shadowRoot.getElementById(id);if(s)action(tools,label,()=>{before();s.click();if(id==='excite'&&chaoticAssignments[u.id])u.host.chaoticImpulse=(u.host.chaoticImpulse||0)+1;persist()})}
  action(tools,'Duplicate',()=>duplicate(u));action(tools,'Remove',()=>remove(u))
 }
+const stageShow=stageView(()=>units,pal,$('listen'),$('play'))
+$('launch').onclick=stageShow
+function relations(){units.forEach(u=>u.refreshInfo())}
+function neighbor(u,id){
+ let left=u.x+u.w+22,top=u.y
+ while(units.some(v=>Math.abs(v.x-left)<v.w-1&&Math.abs(v.y-top)<v.h-1))top+=u.h+18
+ return create({id,x:left,y:top,w:u.w,h:u.h})
+}
+function add(u,id){before();const v=neighbor(u,id);choose(v);relations();fit();persist()}
+function connect(u,id,source){
+ before()
+ let added=false
+ u.input=id?(source||units.find(v=>v.id===id&&u!==v)):null
+ if(id&&!u.input){u.input=neighbor(u,id);added=true}
+ u.applyGain();relations();if(added)fit();persist()
+}
+function engineGuide(u,engine){
+ const dialog=$('engineGuide')
+ dialog.replaceChildren()
+ action(dialog,'Close ×',()=>dialog.close()).className='guideClose'
+ el(dialog,'div','caption').textContent=u.id+' / '+u.name
+ el(dialog,'h2').textContent=engine
+ const spectral=engine==='Spectral Matter',chaotic=engine==='Chaotic Matter'
+ const supported=spectral?spectralAssignments:chaotic?chaoticAssignments:null
+ const steps=spectral?[
+  'The engine follows the changing pitches, levels and noise of an analysed sound. Each object shapes a different part of that sound.',
+  'On the Instrument face, choose VHS, Air, Friction, Cello or Trombone. Enable Sound, then move the two sliders below the drawing.',
+  'Open Controls and shorten Freeze window to repeat a small region of the sound. Set it back to Full flow to hear the entire trajectory. Choose Classic under Material to switch engines.'
+ ]:chaotic?[
+  'A nonlinear system generates a continuous voice. Small changes in the object’s motion can alter the sound over time.',
+  'Enable Sound and try the presets on the Instrument face. Open Controls and press Trigger to disturb the system, then listen as it settles.',
+  'Adjust Playback speed to change the rate of motion. Choose Classic in the preset menu to return to the original voice.'
+ ]:[
+  'Classic is available on every element. Depending on the instrument, its movement shapes oscillators, resonances, noise or discrete events.',
+  'Enable Sound and move the two sliders below the drawing. In Controls, try a different tuning ratio. Raise Drift amplitude and change Drift speed to hear the pitch move around that interval.',
+  'For rhythmic control, open Information and choose Connect. Euclidean Rings gates the level. Phase Loom varies it continuously.'
+ ]
+ for(const line of steps)el(dialog,'p').textContent=line
+ el(dialog,'div','caption').textContent='Compatible instruments'
+ el(dialog,'p').textContent=supported?items.filter(t=>Object.hasOwn(supported,t[1])).map(t=>t[3]).join(' · '):'All '+items.length+' Canvas instruments'
+ action(dialog,'Return to '+u.name,()=>{dialog.close();u.flip(-1)}).className='accent'
+ dialog.showModal()
+}
 function create(data){
- const u={w:354,h:364,gain:40,muted:false,speed:1,...data}
+ const u={w:354,h:364,gain:40,muted:false,speed:1,...data,input:null}
  if(!jiIntervals.some(q=>q.label===u.ratio))u.ratio='1:1'
  u.name=catalog.get(u.id)[3];const box=u.box=el(world,'article');position(u)
- const frame=el(box,'div','frame');const bar=el(frame,'div','bar');el(bar,'span','num').textContent=String(units.length+1).padStart(2,'0');el(bar,'b').textContent=u.name
- function tool(key,name,fn){let b=action(bar,'',fn);b.title=name;b.setAttribute('aria-label',name);b.innerHTML=icon(key);return b}
- u.speaker=tool('sound','Mute',()=>{before();u.muted=!u.muted;update(u);persist()})
-
- tool('close','Remove '+u.name,()=>remove(u))
+ const bar=el(box,'div','bar'),frame=el(box,'div','frame')
+ const heading=el(frame,'div','heading')
+ el(heading,'span','num').textContent=String(units.length+1).padStart(2,'0')
+ el(heading,'b').textContent=u.name
+ const close=action(heading,'',()=>remove(u));close.title='Remove '+u.name;close.setAttribute('aria-label',close.title);close.innerHTML=icon('close')
  u.host=mount(frame,u.id);initDrift(u);u.api=u.host.instrument;u.api.restore(u.state)
+ if(spectralAssignments[u.id]){
+  u.material=u.host.spectralMaterial=spectralMaterial(u.id,u.material);
+  u.freezeWindow=u.host.spectralFreeze=clamp(Number.isFinite(u.freezeWindow)?u.freezeWindow:0,0,2);
+ }
+ if(chaoticAssignments[u.id]){
+  u.chaoticPreset=u.host.chaoticPreset=chaoticPreset(u.id,u.chaoticPreset,!!u.state);
+  u.chaoticSeed=u.host.chaoticSeed=chaoticSeed(u.chaoticSeed);
+ }
  if(!u.state){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
  u.quick=el(frame,'div','quick');controls(u,u.quick,true)
- const toggle=u.toggle=action(frame,'',()=>{
+ // The compact material selector stays visible independently of Controls.
+ // It uses the original footer height so diagrams keep their available space.
+ let footer=frame;
+ if(spectralAssignments[u.id]){
+  footer=el(frame,'div','material-footer');Object.assign(footer.style,{display:'flex',alignItems:'center',height:'32px',flex:'none',borderTop:'1px solid var(--edge)'});
+  const label=el(footer,'label');label.textContent='Material';Object.assign(label.style,{display:'flex',alignItems:'center',gap:'4px',paddingLeft:'12px',minWidth:'0',flex:'1'});
+  const select=el(label,'select');select.setAttribute('aria-label','Spectral material');Object.assign(select.style,{height:'30px',minWidth:'0',maxWidth:'100%',flex:'1',fontSize:'11px'});
+  for(const [id,m] of Object.entries(spectralMaterials))select.add(new Option(id==='mechanism'?'VHS':m.title.split(' · ')[0],id));
+  select.add(new Option('Classic','legacy'));select.value=u.material;
+  const hint=()=>{select.title=spectralMaterials[u.material]?.title||'Classic engine'};hint();
+  select.onchange=()=>{before();u.material=u.host.spectralMaterial=select.value;hint();persist()};
+ }
+ if(chaoticAssignments[u.id]){
+  footer=el(frame,'div','material-footer');Object.assign(footer.style,{display:'flex',alignItems:'center',height:'32px',flex:'none',borderTop:'1px solid var(--edge)'});
+  const label=el(footer,'label');label.textContent='Chaotic';Object.assign(label.style,{display:'flex',alignItems:'center',gap:'4px',paddingLeft:'12px',minWidth:'0',flex:'1'});
+  const select=el(label,'select');select.setAttribute('aria-label','Chaotic preset');Object.assign(select.style,{height:'30px',minWidth:'0',maxWidth:'100%',flex:'1',fontSize:'11px'});
+  for(const id of chaoticAssignments[u.id])select.add(new Option(chaoticPresets[id].name,id));
+  select.add(new Option('Classic','legacy'));select.value=u.chaoticPreset;
+  const hint=()=>{select.title=chaoticPresets[u.chaoticPreset]?.text||'Classic engine'};hint();
+  select.onchange=()=>{before();u.chaoticPreset=u.host.chaoticPreset=select.value;hint();persist()};
+ }
+ const toggle=u.toggle=action(footer,'',()=>{
   choose(u);unfold(u,!u.expanded);arrange()
-  if(u.expanded){
-   const dock=$("dock").getBoundingClientRect(),card=box.getBoundingClientRect()
-   const bottom=(card.right<dock.left||card.left>dock.right?stage.getBoundingClientRect().bottom:dock.top)-8
-   const overflow=u.panel.getBoundingClientRect().bottom-bottom
-   const room=toggle.getBoundingClientRect().top-stage.getBoundingClientRect().top-10
-   if(overflow>0&&room>0){y-=Math.min(overflow,room);project()}
-  }
+  if(u.expanded)showDetails(u,toggle,u.panel)
   persist()
  })
- toggle.className='disclose';toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
+ toggle.className='disclose';if(footer!==frame)Object.assign(toggle.style,{borderTop:'0',flex:'none',alignSelf:'stretch',padding:'0 8px',height:'31px'});toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
  toggle.setAttribute('aria-label','Controls for '+u.name)
  u.panel=el(box,'section','details');u.panel.setAttribute('aria-label',u.name+' parameters')
+ mountFaces(u,bar,frame,{before,persist,update,arrange,choose,showDetails,catalog,connect,add,engineGuide,all:()=>units,pal,stage:stageShow})
+ box.append(u.panel)
  unfold(u,u.expanded)
  const size=el(box,'div','size');size.title='Resize'
  box.addEventListener('pointerdown',e=>{choose(u);if(e.composedPath().includes(u.host))before()},true)
  box.addEventListener('pointerup',persist)
- for(const target of [bar,size])target.onpointerdown=e=>{
+ for(const target of [bar,heading,size])target.onpointerdown=e=>{
  if(e.target.closest('button'))return
  before();const {x:a,y:b,w,h}=u
  gesture(e,m=>{let dx=(m.clientX-e.clientX)/z,dy=(m.clientY-e.clientY)/z
- if(target===bar){u.x=a+dx;u.y=b+dy}else{u.w=clamp(w+dx,290,1300);u.h=clamp(h+dy,245,1100)}
- position(u);u.box.style.top=(u.y+u.shift)+'px'},()=>{arrange();persist()})}
+ if(target!==size){u.x=a+dx;u.y=b+dy}else{u.w=clamp(w+dx,290,1300);u.h=clamp(h+dy,245,1100)}
+ position(u);if(target===size&&u.face===1)u.measureInfo();u.box.style.top=(u.y+u.shift)+'px'},()=>{arrange();persist()})}
  units.push(u);arrange();update(u);buttons();return u
 }
 function insert(id,at){
  before();hand(false);const touch=stage.clientWidth<600
  if(!at&&z<.7)zoom(.88)
  const a=at||[(cx()-x)/z,(cy()-y)/z],w=touch?310:354,h=touch?310:364
- let left=a[0]-w/2,top=a[1]-h/2;if(!at){while(units.some(v=>Math.abs(v.x-left)<16&&Math.abs(v.y-top)<16)){left+=32;top+=44}}top=Math.max(top,(5-y)/z);const u=create({id,x:left,y:top,w,h});choose(u);persist()
+ let left=a[0]-w/2,top=a[1]-h/2;if(!at){while(units.some(v=>Math.abs(v.x-left)<16&&Math.abs(v.y-top)<16)){left+=32;top+=44}}top=Math.max(top,(5-y)/z);const u=create({id,x:left,y:top,w,h});choose(u);relations();persist()
 }
-function duplicate(u){before();const v=create({...record(u),x:u.x+42,y:u.y+48});choose(v);persist()}
-function remove(u){before();u.api.stop();u.box.remove();units=units.filter(v=>v!==u);units.forEach((v,i)=>v.box.querySelector('.num').textContent=String(i+1).padStart(2,'0'));choose(null);arrange();buttons();persist()}
+function duplicate(u){before();const v=create({...record(u),x:u.x+42,y:u.y+48});v.input=u.input;choose(v);relations();persist()}
+function remove(u){before();u.api.stop();u.box.remove();units=units.filter(v=>v!==u);for(const v of units)if(v.input===u)v.input=null;units.forEach((v,i)=>v.box.querySelector('.num').textContent=String(i+1).padStart(2,'0'));relations();choose(null);arrange();buttons();persist()}
 function reset(){choose(null);units.forEach(u=>u.api.stop());units=[];world.replaceChildren();buttons()}
 function example(){
  reset()
@@ -229,7 +327,12 @@ function example(){
 }
 function restore(data){
  const a=parseComposition(data,catalog)
- reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create);project()
+ reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
+ a.units.forEach(({source},i)=>{
+  const driver=units[source]
+  if(Number.isInteger(source)&&source!==i&&['SEQ-03','WAV-01'].includes(driver?.id))units[i].input=driver
+ })
+ project()
 }
 function travel(from,to){if(!from.length)return;to.push(snapshot());restore(from.pop());buttons()}
 $('undo').onclick=()=>travel(history,future);$('redo').onclick=()=>travel(future,history)
@@ -238,16 +341,28 @@ $('file').onclick=()=>{$('menu').hidden=!$('menu').hidden}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#file'))$('menu').hidden=true})
 $('menu').onclick=()=>$('menu').hidden=true
 $('clear').onclick=()=>{before();reset();fit()};$('demo').onclick=()=>{before();example()}
+const spectralDemo=action($('menu'),'Spectral Matter demo',()=>{
+ before();reset();sound=false;running=true;
+ const ids=['SPC-01','SPC-09','MEC-07','PHY-07'];
+ ids.forEach((id,i)=>create({id,x:(i%2)*332-332,y:Math.floor(i/2)*350,w:310,h:310,gain:48,speed:.7,freezeWindow:i===1?.18:0,expanded:false}));
+ transport();fit();persist()
+});
+
+action($('menu'),'Chaotic Matter demo',()=>{
+ before();reset();sound=false;running=true;
+ Object.keys(chaoticAssignments).forEach((id,i)=>create({id,x:(i%2)*332-332,y:Math.floor(i/2)*350,w:310,h:310,gain:40,speed:1,expanded:false}));
+ transport();fit();persist()
+});
 $('help').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close()
 $('save').onclick=()=>{let a=document.createElement('a');a.download='Semaforms-canvas.json';a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('load').onclick=()=>$('json').click()
 $('json').onchange=async e=>{const f=e.target.files[0];if(!f)return;const backup=snapshot();try{before();sound=false;restore(await f.text());transport();fit()}catch{restore(backup);transport();alert('Unable to open this composition.')}e.target.value=''}
 addEventListener('keydown',e=>{
- if($('recBox').open||$('editor').open||$('guide').open||e.target.matches('input,select')||e.target.matches('button')&&e.key===' ')return
+ if($('engineGuide').open||$('performance').open||$('recBox').open||$('editor').open||$('guide').open||e.target.matches('input,select')||e.target.matches('button')&&e.key===' ')return
  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey
  if(mod&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  else if(mod&&k==='d'&&focus){e.preventDefault();duplicate(focus)}
- else if(!mod){if(k==='escape'){choose(null);$('menu').hidden=true}
+ else if(!mod){if(k==='escape'){if(focus?.face){focus.flip(focus.face===1?-1:1);return}choose(null);$('menu').hidden=true}
  if(k==='h'||k==='v')hand(k==='h')
  if(k==='f')fit()
  if(k===' '){e.preventDefault();$('play').click()}
@@ -260,7 +375,19 @@ initThemes({
   getUnits:()=>units, redrawShelf:shelf, invalidatePreviews:()=>previews.clear()
 })
 hand(false);transport()
-try{const stored=localStorage.getItem(key);if(!stored)throw 0;restore(stored)}catch{shelf();example()}
+function prismDemo(){
+ reset()
+ const small=stage.clientWidth<750
+ const ids=['FRQ-05','SPC-01','SEQ-03']
+ for(const [i,id] of ids.entries()){
+  create({id,x:i*(small?342:376),y:0,w:small?330:356,h:small?374:412,speed:i===0?.65:1,gain:36})
+ }
+ if(!small){units[1].flip(-1);units[2].flip(1);choose(null)}
+ fit()
+ if(small){z=clamp(Math.min((stage.clientWidth-24)/330,(stage.clientHeight-82)/374),.1,1);x=(stage.clientWidth-330*z)/2;y=Math.max(6,(stage.clientHeight-374*z-64)/2);project()}
+}
+action($('menu'),'Three faces demo',()=>{before();prismDemo()})
+try{const stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout);if(!stored)throw 0;restore(stored)}catch{shelf();prismDemo()}
 
 initRecorder({
   $,stage,pal,
@@ -271,3 +398,4 @@ initRecorder({
     transport()
   }
 })
+

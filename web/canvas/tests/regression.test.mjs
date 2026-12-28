@@ -58,16 +58,23 @@ test('v1 project format is byte-for-byte compatible; invalid projects rejected',
  assert.deepEqual(parseComposition(serialized,catalog),expected);
  for(const bad of [{version:2},{z:0},{units:[{...expected.units[0],id:'UNKNOWN'}]},{units:[{...expected.units[0],gain:101}]}])assert.throws(()=>parseComposition(JSON.stringify({...expected,...bad}),catalog),/Invalid canvas/);
 });
-test('reproducible, dependency-free single HTML build; unchanged shell and stylesheet',()=>{
+test('reproducible, dependency-free single HTML build; approved Prism shell and stylesheet',()=>{
  const before=read('index.html');
  execFileSync(process.execPath,['build.mjs'],{cwd:new URL('../',import.meta.url)});
  const after=read('index.html');
  assert.equal(after,before);
- assert.equal(after.split('<!-- SEMAFORMS Canvas build:')[0],baseline.split('<script type="module">')[0]);
+ const shell=read('shell.html');
+ // Reviewed Prism r1.1 shell. Retain the original Recorder as the audio and catalogue reference.
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'d15857ee93fe15f9b38d4e646944348d790a7e2861a71942964e726ba66413b7');
+ const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
+ assert.ok(marker,'Canvas release fingerprint');
+ assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
+ assert.equal(after.replace(/<script type="module">[\s\S]*?<\/script>/,'<!-- INLINE_APP -->'),shell);
  assert.equal((after.match(/function createSound\(/g)||[]).length,1);
  assert.equal((after.match(/<script\b/g)||[]).length,1);
  assert.ok(!/<script[^>]+src=/.test(after));
- assert.ok(Buffer.byteLength(after)<Buffer.byteLength(baseline));
+ // Prism r1.1 with the spectral bank, chaotic engine and three faces is 589,894 bytes.
+ assert.ok(Buffer.byteLength(after)<600000,'standalone build budget');
 });
 function runEngine(id,migrated){
  const trace=[];let serial=0,randomSeed=12345678, time=0;
@@ -137,3 +144,4 @@ for(const [,id] of items){
   assert.deepEqual(next,prior);
  });
 }
+

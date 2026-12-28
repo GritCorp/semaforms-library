@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SEMAFORMS+ / Canvas · Just intonation + Drift</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SEMAFORMS+ / Canvas · Prism r1.1</title>
 <style>*{box-sizing:border-box}body{--bg:#191a1a;--panel:#232323;--edge:#414343;--fg:#e4e3df;--mid:#abaea7;--a:#ff6251;--dot:#383939;--hover:#303131;--dim:#80837f;margin:0;color:var(--fg);background:var(--bg);font:12px 'SFMono-Regular',Consolas,'Liberation Mono',monospace;overflow:hidden;height:100dvh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none;color-scheme:dark}
 body.paper{--bg:#ffecd5;--panel:#fff1df;--fg:#171816;--edge:#cfc5b8;--mid:#696b68;--dot:#d5c6b4;--a:#ff2600;--hover:#f1ddc6;--dim:#676761;color-scheme:light}
 [hidden]{display:none!important}button,select{cursor:pointer;color:inherit;font:inherit;background:transparent;border:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-width:28px;height:32px;padding:0 6px;border-radius:4px}button:hover,select:hover{background:var(--hover);color:var(--a)}button:disabled{opacity:.32;cursor:default}button.on{color:var(--a)}svg{width:17px;height:17px;flex-shrink:0}header,#rack,footer,#dock,.bar,.line{display:flex;align-items:center}header,#rack,#dock,article,aside,dialog{background:var(--panel)}header{height:64px;padding:0 23px;gap:12px;border-bottom:1px solid var(--edge)}h1{font:bold 23px/1 Arial;letter-spacing:-1.3px;display:flex;align-items:center}i{width:21px;height:21px;display:inline-block;background:var(--a);margin-right:9px;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
@@ -13,9 +13,9 @@ sf-unit{display:block;position:relative;overflow:hidden;min-height:0;flex:1;curs
 .quick{padding:10px 15px 6px;gap:14px}
 .disclose{flex:none;align-self:stretch;border-top:1px solid var(--edge);border-radius:0 0 6px 6px;color:var(--mid);font-size:11px;height:32px}
 .disclose svg{width:15px}
-.disclose span{font:16px Arial;line-height:1;transform:translateY(-2px)}
+.disclose span:last-child{font:16px Arial;line-height:1;transform:translateY(-2px)}
 .disclose[aria-expanded=true]{color:var(--a);border-radius:0;background:var(--hover)}
-.disclose[aria-expanded=true] span{transform:translateY(2px) rotate(180deg)}
+.disclose[aria-expanded=true] span:last-child{transform:translateY(2px) rotate(180deg)}
 .details{padding:9px 15px 12px;border-top:1px solid var(--edge)}
 .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px 14px;align-items:end}
 .params select{display:block;margin-top:4px;height:21px;padding:0 2px}
@@ -47,9 +47,18 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 #theme-roles input{width:100%;display:block;margin-top:6px}
 #theme-roles input[type=color]{height:44px;padding:1px}
 #theme-message{margin-bottom:0}
-@media(max-width:1260px){header{flex-wrap:wrap;gap:7px}.transport{order:0;margin-left:auto}#swatches{order:2;margin:0}#theme{order:3}nav{order:1}header{display:grid;grid-template-columns:auto auto 1fr auto}nav{grid-column:1/3;grid-row:2}.transport{grid-column:3/5;grid-row:1}#swatches{grid-column:3;grid-row:2;justify-self:end}#theme{grid-column:4;grid-row:2}}
+#theme{flex:none}
+@media(min-width:1321px) and (max-width:1480px){
+ header{padding-inline:12px;gap:7px}
+ header nav{gap:4px}
+ header nav a{padding-inline:5px}
+ #swatches button{width:24px;padding:2px}
+ .transport{gap:4px;margin-left:0}
+ .transport #play,.transport #listen,.transport #file,.transport #launch{padding-inline:7px}
+}
+@media(max-width:1320px){header{flex-wrap:wrap;gap:7px}.transport{order:0;margin-left:auto}#swatches{order:2;margin:0}#theme{order:3}nav{order:1}header{display:grid;grid-template-columns:auto auto 1fr auto}nav{grid-column:1/3;grid-row:2}.transport{grid-column:3/5;grid-row:1}#swatches{grid-column:3;grid-row:2;justify-self:end}#theme{grid-column:4;grid-row:2}}
 @media(max-width:750px){header{display:flex;padding:7px 10px;gap:4px 6px}nav{flex:1;justify-content:space-between}nav a{border:0;padding:0 3px;height:29px}#theme{order:2;margin-left:auto;height:29px}#swatches{order:3;width:100%;justify-content:space-between}#swatches button{height:27px;width:9%;max-width:36px}#theme-roles{grid-template-columns:repeat(2,1fr)}#editor{padding:14px}#editor h2{font-size:21px}#menu{top:41px}header strong{display:none}header h1{font-size:clamp(15px,4.6vw,21px)}.transport{gap:4px}#rack{height:85px}.tile{height:76px}}
-@media(min-width:751px) and (max-width:1260px){nav{grid-column:1/3}header{grid-template-columns:auto minmax(100px,1fr) auto auto}#swatches{margin-left:auto}}
+@media(min-width:751px) and (max-width:1320px){nav{grid-column:1/3}header{grid-template-columns:auto minmax(100px,1fr) auto auto}#swatches{margin-left:auto}}
 @media(max-width:750px) and (min-width:465px){nav{flex-basis:68%}}
 @media(max-height:520px){header{padding-block:3px}#rack{height:65px}.tile{height:61px}footer{display:none}#dock{bottom:8px}}
 @media(max-width:750px){
@@ -59,12 +68,79 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
  #swatches{grid-area:3/1/4/4}#swatches span{display:block}
 }
 #swatches button{align-items:stretch;justify-items:stretch}#swatches button span{width:100%;height:100%}
+.bar{height:40px;padding:0 3px;display:grid;grid-template-columns:38px 1fr 40px 1fr 38px;gap:3px;position:relative;z-index:3}
+.bar button{width:100%;height:38px;touch-action:manipulation}
+.bar svg{width:19px;height:19px}
+.bar span,.meta,.credit,.caption{font-size:10px;letter-spacing:.075em;text-transform:uppercase}
+.bar .faceName{text-align:right}
+.bar .volume{cursor:ns-resize;touch-action:none}
+.bar .volume.on,.bar .volume[aria-pressed=true],.bar button:active,.meta span,.caption,.openStage{color:var(--a)}
+.bubble{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);top:100%;width:44px;background:var(--panel);border:1px solid var(--edge);text-align:center;padding:8px 0 11px;color:var(--a);box-shadow:0 5px 16px #0002}
+.track{width:3px;margin:9px auto 0;height:96px;background:linear-gradient(to top,var(--a) var(--level),var(--edge) var(--level));position:relative}
+.track:after{content:'';position:absolute;bottom:var(--level);left:50%;transform:translate(-50%,50%);background:var(--ink);height:3px;width:13px}
+.bay{height:calc(var(--height) - 42px);position:relative;perspective:1600px;isolation:isolate;flex:none}
+.prism{height:100%;transform-style:preserve-3d;transition:transform .43s cubic-bezier(.22,.72,.24,1)}
+.facet{position:absolute;inset:0;height:100%;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(var(--turn)) translateZ(var(--depth));background:var(--panel);border-radius:0 0 6px 6px}
+.facet[inert]{pointer-events:none}
+.heading{display:flex;align-items:center;gap:5px;padding:0 6px 0 14px;cursor:grab;height:32px;flex:none}
+.heading b{font:600 16px Arial;letter-spacing:-.4px;flex:1}
+.heading button{width:32px;color:var(--mid)}
+.infoFace{padding:14px 15px 0;overflow:hidden}
+.meta,.sources,.pages,.relation{display:flex;align-items:center;justify-content:space-between}
+.infoFace h3{font:600 24px/1.1 Arial;letter-spacing:-.85px;margin:6px 0 13px}
+.pages{gap:0;flex:none;border-block:1px solid var(--edge)}
+.pages button{padding:0 4px;flex:1;border-radius:0;height:31px;font-size:11px}
+.pages button[aria-pressed=true]{color:var(--a);box-shadow:inset 0 -2px var(--a)}
+.infoMore{margin-inline:-15px}
+.material-footer .disclose,.prism:has(.material-footer) .infoMore{width:110px}
+.prism:has(.material-footer) .infoMore{align-self:flex-end;padding:0 8px;justify-content:space-between}
+.infoFace:has(.infoMore[aria-expanded=true]) .reading{padding-bottom:0;overflow:hidden}
+.infoFace .reading{position:relative;min-height:0}
+.infoDetails{display:flow-root;overflow-wrap:anywhere;cursor:auto}
+.details.infoDetails>:first-child{margin-top:0}
+.details.infoDetails>:last-child{margin-bottom:0}
+.reading{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;flex:1;padding:0 3px 14px 0}
+.sources{padding-top:12px}
+.engineLink{padding:0;height:24px}.guideClose{float:right}#engineGuide{max-height:88dvh;overflow:auto}#engineGuide p{font:15px/1.48 Arial}.reading a,.infoDetails a,.relation span,.engineLink{color:var(--a);text-decoration:none;font-size:11px}
+.reading a:hover,.infoDetails a:hover{text-decoration:underline}
+.reading p,.infoDetails p{font:14px/1.42 Arial;margin:8px 0 12px;color:var(--fg)}
+.caption{margin:14px 0 6px}
+.relation{width:100%;padding:0;height:35px;font-size:11px;text-align:left;white-space:normal;border-radius:0;border-bottom:1px solid var(--edge)}
+.reading small,.infoDetails small{display:block;color:var(--mid);padding:4px 0 6px}
+.orbit{display:block;flex:1;width:100%;min-height:0;cursor:grab;touch-action:none;background:var(--bg)}
+.orbit:active{cursor:grabbing}
+.setup,.knobs{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:7px 12px;flex:none}
+.setup label{display:flex;gap:6px;align-items:center}
+.setup select{font-size:11px;height:27px;padding:0 2px;flex:1;min-width:0}
+.knobs{padding-top:3px}
+.knobs input{margin-top:2px}
+.visualFace .pages{border-bottom:0}
+.visualFace .pages button{font-size:10px}
+#launch{color:var(--a);border:1px solid var(--edge);padding-inline:10px}
+#performance{padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg);border-radius:0;overflow:hidden}
+#performance canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#performance .line{position:absolute;top:15px;left:15px;right:15px;gap:6px}
+#performance button{background:var(--panel)}
+#performance .exit{margin-left:auto;color:var(--a)}
+#performance small{position:absolute;bottom:18px;left:18px;pointer-events:none}
+@media(max-width:750px){
+ #launch{padding:0 5px}
+ .transport button{font-size:11px}
+ .transport #recBtn{padding-inline:3px}
+ header h1{font-size:15px}
+ .transport{gap:3px}
+ #dock{bottom:42px}
+ article{touch-action:pan-y}
+ main{overscroll-behavior:contain}
+ #world,article>*:not(.bay),.frame,.visualFace{touch-action:none}
+}
+@media(prefers-reduced-motion:reduce){.prism{transition:none}}
 </style>
-<header><h1><a href="../index.html" aria-label="SEMAFORMS+ home"><i></i>SEMAFORMS+</a></h1><strong>Canvas</strong>
-<nav><a href="../index.html">Galleries</a><a href="../v1.html">v1 ↗</a><a href="../v2.html">v2 ↗</a><a href="https://zya.is/semaforms/about.html">About</a></nav>
+<header><h1><a href="https://zya.is/semaforms/" aria-label="SEMAFORMS+ home"><i></i>SEMAFORMS+</a></h1><strong>Canvas</strong>
+<nav><a href="https://zya.is/semaforms/">Galleries</a><a href="https://zya.is/semaforms/v1.html">v1 ↗</a><a href="https://zya.is/semaforms/v2.html">v2 ↗</a><a href="https://zya.is/semaforms/about.html">About</a></nav>
 <div id="swatches" role="group" aria-label="Theme presets"></div>
 <button id="theme" aria-expanded="false" aria-controls="editor">Customise</button>
-<div class="transport"><button id="play"></button><button id="listen"></button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
+<div class="transport"><button id="play"></button><button id="listen"></button><button id="launch" title="Performance preview">Stage</button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
 
 <dialog id="editor">
 <div class="line"><h2>Themes</h2><select aria-label="Theme preset" id="theme-preset"></select><button id="theme-reset">Reset</button><button id="theme-close">Close ×</button></div>
@@ -75,7 +151,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <section id="rack"><div class="shelf"><label for="family">ELEMENTS <span id="total">74</span></label><select id="family" aria-label="Filter elements"><option value="">All families</option></select></div><button id="prev" title="Previous elements" aria-label="Previous elements"></button><div id="tray"></div><button id="next" title="Next elements" aria-label="Next elements"></button></section>
 <main id="stage"><div id="world"></div><div id="empty" hidden>Drag an element here or tap one above</div></main>
 <div id="dock"><button id="select" title="Select (V)" aria-label="Select"></button><button id="hand" title="Pan (H)" aria-label="Pan"></button><div class="sep"></div><button id="minus" aria-label="Zoom out"></button><button id="percent" title="Actual size">100%</button><button id="plus" aria-label="Zoom in"></button><button id="fit" title="Fit all (F)" aria-label="Fit all"></button><div class="sep"></div><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div>
-<footer><span id="count"></span><span id="hint">Drag from the toolbar · Move by header · Orbit on the drawing</span><button id="help">?</button></footer>
+<footer><span id="count"></span><span id="hint">Cube / Visuals     ·     Speaker / Drag to mix     ·     i / Information</span><button id="help">?</button></footer>
 <aside id="menu" hidden><button id="save">Export composition</button><button id="load">Open composition</button><button id="clear">Clear canvas</button><button id="demo">Restore example</button></aside>
 <input type="file" id="json" accept=".json" hidden>
 <style>
@@ -125,7 +201,12 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p id="recMsg" role="status"></p>
 </dialog>
 <div id="recMonitor" hidden><canvas id="recMini" aria-label="Live recording preview"></canvas><button id="recFold" aria-label="Toggle preview">−</button></div>
-<dialog id="guide"><button id="close">×</button><h2>Canvas</h2>
+<dialog id="performance" aria-label="Performance preview"><canvas></canvas><div class="line"><button class="stagePlay"></button><button class="stageSound"></button><button class="reset">Reset view</button><button class="exit">Canvas ×</button></div><small>STAGE / 01   ·   Drag to orbit   /   Pinch or scroll to zoom</small></dialog>
+<dialog id="engineGuide" aria-label="Sound engine guide"></dialog>
+<dialog id="guide"><button id="close">×</button><h2>Canvas / Prism</h2>
+<p>The left corner opens Visuals and the right corner opens Information. Tap the wave in the same corner to return to the instrument. More unfolds any information that does not fit. The top strip moves the element. On the speaker, tap to mute, drag vertically to mix or double-tap to reset to 40%.</p>
+<p>Open Information → Connect. Euclidean Rings gates the volume with voice A. Phase Loom modulates it continuously. Muting the source keeps its control signal running.</p>
+<p>Orbit the Visuals preview, choose a form and effect, then open Stage to see the composition. React maps the incoming control signal or the element’s audio meter to height. Rec captures Canvas only.</p>
 <p>Drag a study down from the strip, or tap to place it. Use the arrows to browse all 74. Drag empty space to pan. Pinch or scroll to zoom.</p>
 <p>Move a study by its header. Drag the drawing to orbit, or pinch it to change its camera. Resize at the bottom right. Use Controls beneath each drawing to unfold its parameters. Several can stay open at once.</p>
 <p>Sound starts off. Enable it at the top, then use each speaker to mute individual layers. Pause stops the whole composition.</p>

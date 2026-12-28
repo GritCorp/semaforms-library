@@ -1,3 +1,4 @@
+import { controlSignal } from '../core/performance.js';
 import { createSound } from '../audio/engine.js';
 import { sweepOct, partial, headPhase, masterBeat, ringStep, isHit } from './signal-math.js';
 
@@ -18,14 +19,14 @@ const studies=[
 {id:'SEQ-03',family:'time',title:'Euclidean Rings',depth:'Rhythmic voice / lane',axes:'Angle · cyclic step / Z · voice',description:'Three independent Euclidean patterns occupy parallel rings. Angular position is cycle phase; depth separates voices. A shared step pulse exposes coincidences, different cycle lengths and the effect of rotating a pattern.',defaults:{bpm:112,voice:'0',voices:[{steps:16,hits:5,rotation:0},{steps:12,hits:5,rotation:2},{steps:9,hits:4,rotation:1}]},controls:[R('bpm','Tempo',40,200,1,' BPM'),S('voice','Edit voice',[['0','A / near'],['1','B / middle'],['2','C / far']]),R('steps','Steps',3,24,1),R('hits','Pulses',0,24,1),R('rotation','Rotation',0,23,1)]}
 ];
 const sketches=[
-['Signature','Harmonics',2,16,7,'Excursion',65,'Lift a voice contour away from five reference rings.'],
-['Interference','Detuning',0,100,62,'Density',72,'Scatter grains around a stable tuning reference.'],
-['Spectral Ridge · slices','Frequency',0,100,52,'History',75,'Follow the blue leading edge through translucent spectra.'],
-['Persistence · loops','Ratio',1,9,4,'Decay',70,'Stack successive phase portraits along the time axis.'],
-['Pulse Cylinder','Pulses',1,16,7,'Steps',19,'Read five revolutions of a Euclidean rhythm.'],
-['Six Voices','Detuning',0,100,36,'Separation',65,'Separate six contours and watch their phases drift.'],
-['Spatial Score','Density',0,100,52,'Pitch range',75,'Scan six lanes of notes with a moving reading plane.'],
-['Phase Lattice','Frequency',1,12,5,'Amplitude',70,'Cross two oscillations on a field of points.']
+/* SK-01 */ ['Signature','Harmonics',2,16,7,'Excursion',65,'Lift a voice contour away from five reference rings.'],
+/* SK-02 */ ['Interference','Detuning',0,100,62,'Density',72,'Scatter grains around a stable tuning reference.'],
+/* SK-03 */ ['Spectral Ridge · slices','Frequency',0,100,52,'History',75,'Follow the blue leading edge through translucent spectra.'],
+/* SK-04 */ ['Persistence · loops','Ratio',1,9,4,'Decay',70,'Stack successive phase portraits along the time axis.'],
+/* SK-05 */ ['Pulse Cylinder','Pulses',1,16,7,'Steps',19,'Read five revolutions of a Euclidean rhythm.'],
+/* SK-06 */ ['Six Voices','Detuning',0,100,36,'Separation',65,'Separate six contours and watch their phases drift.'],
+/* SK-07 */ ['Spatial Score','Density',0,100,52,'Pitch range',75,'Scan six lanes of notes with a moving reading plane.'],
+/* SK-08 */ ['Phase Lattice','Frequency',1,12,5,'Amplitude',70,'Cross two oscillations on a field of points.']
 ];
 sketches.forEach(([title,k,l,h,a,k2,b,description],i)=>studies.push({id:'SK-0'+(i+1),family:'Sketches',title,description,depth:k2,axes:k+' / '+k2,defaults:{a,b,depth:100},controls:[R('a',k,l,h,1),R('b',k2,i===4?4:0,i===4?32:100,1),R('depth','Depth',0,150,1,'%')]}));
 function sketch(p,t){
@@ -119,9 +120,9 @@ function setupProjection(){
 }
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function project(v){const c=[v[0],v[1]-.12,v[2]],z=dot(c,transform.eye),s=transform.scale*(camera.projection==='persp'?7.5/Math.max(1.7,7.5-z):1);return [W/2+camera.panX+dot(c,transform.right)*s,H/2+camera.panY-dot(c,transform.up)*s,z,s]}
-function path(points,col,width=1,opacity=1,fill=null,close=false,dash=null,layer=0){if(points.length<2)return;const pp=points.map(project);primitives.push({kind:'path',pp,z:pp.reduce((s,p)=>s+p[2],0)/pp.length+layer*100,col,width,opacity,fill,close,dash})}
+function path(points,col,width=1,opacity=1,fill=null,close=false,dash=null,layer=0){if(points.length<2)return;host.geometry?.push([close?[...points,points[0]]:points,col,opacity,0]);const pp=points.map(project);primitives.push({kind:'path',pp,z:pp.reduce((s,p)=>s+p[2],0)/pp.length+layer*100,col,width,opacity,fill,close,dash})}
 function line(a,b,col,w=1,o=1,dash=null,layer=0){path([a,b],col,w,o,null,false,dash,layer)}
-function point(v,col,r=3,opacity=1,shape='circle',outline=false,layer=0){const pp=project(v);primitives.push({kind:'point',pp,z:pp[2]+layer*100,col,r,opacity,shape,outline})}
+function point(v,col,r=3,opacity=1,shape='circle',outline=false,layer=0){host.geometry?.push([[v],col,opacity,r]);const pp=project(v);primitives.push({kind:'point',pp,z:pp[2]+layer*100,col,r,opacity,shape,outline})}
 function label(v,txt,col=themeColors.muted,align='center',dx=0,dy=0){const p=project(v);if(!mini)labels.push({p,txt,col,align,dx,dy})}
 function drawAll(){primitives.sort((a,b)=>a.z-b.z);ctx.lineJoin='round';ctx.lineCap='round';for(const p of primitives){ctx.globalAlpha=p.opacity;ctx.strokeStyle=p.col;ctx.fillStyle=p.fill||p.col;ctx.lineWidth=p.width||1;ctx.beginPath();if(p.kind==='path'){ctx.setLineDash(p.dash||[]);ctx.moveTo(p.pp[0][0],p.pp[0][1]);for(let i=1;i<p.pp.length;i++)ctx.lineTo(p.pp[i][0],p.pp[i][1]);if(p.close)ctx.closePath();if(p.fill)ctx.fill();if(p.width>0)ctx.stroke()}else{ctx.setLineDash([]);let [x,y]=p.pp,r=clamp(p.r*(camera.projection==='persp'?p.pp[3]/transform.scale:1),1.5,12);if(p.shape==='square')ctx.rect(x-r,y-r,2*r,2*r);else if(p.shape==='diamond'){ctx.moveTo(x,y-r*1.35);ctx.lineTo(x+r*1.1,y);ctx.lineTo(x,y+r*1.35);ctx.lineTo(x-r*1.1,y);ctx.closePath()}else if(p.shape==='triangle'){ctx.moveTo(x,y+r);ctx.lineTo(x+r,y-r);ctx.lineTo(x-r,y-r);ctx.closePath()}else if(p.shape==='plus'){ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r)}else ctx.arc(x,y,r,0,TAU);ctx.lineWidth=p.outline?1.5:1.6;if(p.outline||p.shape==='plus')ctx.stroke();else ctx.fill()}}ctx.globalAlpha=1;ctx.setLineDash([]);ctx.font=(W<480?'10':'11')+'px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';for(const l of labels){if(l.p[0]<8||l.p[1]<8||l.p[0]>W-8||l.p[1]>H-8)continue;ctx.textAlign=l.align;ctx.strokeStyle=themeColors.ground;ctx.lineWidth=3.5;ctx.strokeText(l.txt,l.p[0]+l.dx,l.p[1]+l.dy);ctx.fillStyle=l.col;ctx.fillText(l.txt,l.p[0]+l.dx,l.p[1]+l.dy)}}
 const X=2.28,Z=1.36,Y=-.86, xnorm=v=>mix(-X,X,v), zAge=f=>mix(Z,-Z,f), levelY=v=>Y+v*1.98;
@@ -160,7 +161,50 @@ function cycleStack(p,t){
 const MAXOCT=6, freqAt=o=>55*2**o, freqX=f=>xnorm(clamp(Math.log2(f/55)/MAXOCT,0,1)), spectraLabels=['55','110','220','440','880','1.76k','3.52k'];
 function specGrid(history){grid({xb:6,zb:4,yb:3,xlabels:spectraLabels,zlabels:['now',null,fmt(history/2,1)+'s',null,fmt(history,1)+'s'],ylabels:['−72','−48','−24','0'],xname:'frequency / Hz (log)',yname:'dB',zname:'age'})}
 function spectrum(p,t,f){const c=sweepOct(p,t),o=Math.log2(f/55),g=(a,w)=>Math.exp(-.5*((o-a)/w)**2);let v=g(c,p.width);for(let n=2;n<=4;n++)v=Math.max(v,p.harm/Math.sqrt(n-1)*g(c+Math.log2(n),p.width*.75));return clamp(v,0,1)}
+// These views use the actual worklet partial identities and post-gain FFT history
+// when spectral playback is active. The original silent studies remain unchanged.
+function spectralRows(view,history,N){
+ const frames=view.frames,last=frames.at(-1),rows=[];
+ for(let j=0,k=frames.length-1;j<N;j++){
+  const age=j/(N-1)*history,at=last.time-age;
+  while(k>0&&frames[k].time>at)k--;
+  rows.push(at<frames[0].time-.055?null:frames[k])
+ }return rows
+}
+function actualRidge(p,view){
+ const C=themeColors,N=reduced?16:31,rows=spectralRows(view,p.history,N);
+ specGrid(p.history);
+ for(let j=N-1;j>=0;j--){
+  const row=rows[j];if(!row)continue;
+  const pts=row.bins.map((amp,i)=>[xnorm(i/(row.bins.length-1)),levelY(amp),zAge(j/(N-1))]);
+  path(pts,j===0?C.active:C.muted,j===0?2:1,j===0?1:mix(.68,.21,j/(N-1)),null,false,null,j===0?1:0)
+ }
+ const bins=rows[0].bins,b=bins.indexOf(Math.max(...bins)),f=freqAt(b/(bins.length-1)*MAXOCT),q=[freqX(f),levelY(bins[b]),Z];
+ line([q[0],Y,Z],q,C.head,1.1,.8,[3,3],1);point(q,C.head,4,1,'diamond',false,2);
+ metrics([['LIVE CREST',fmt(f,0)+' Hz'],['ACTIVE PARTIALS',String(view.status.partials)],['HISTORY',fmt(p.history,1)+' s']]);
+}
+function actualTrails(p,view){
+ const C=themeColors,N=reduced?24:60,sel=+p.selected,rows=spectralRows(view,p.history,N),current=rows[0].peaks.filter(a=>a[1]>=55&&a[1]<=3520).sort((a,b)=>b[2]-a[2]);
+ specGrid(p.history);
+ const previous=view.trailIDs??[],live=new Set(current.map(x=>x[0])),ids=Array.from({length:6},(_,i)=>live.has(previous[i])?previous[i]:null);
+ for(let i=0;i<ids.length;i++)if(ids[i]===null)ids[i]=current.find(x=>!ids.includes(x[0]))?.[0]??null;
+ view.trailIDs=ids;
+ const level=a=>clamp((20*Math.log10(Math.max(a,1e-8))+72)/72,0,1);
+ for(let i=0;i<ids.length;i++){
+  const id=ids[i];if(id==null)continue;const selected=i+1===sel,col=selected?C.active:C.muted;
+  let older=null;
+  for(let j=N-1;j>=0;j--){
+   const hit=rows[j]?.peaks.find(a=>a[0]===id);if(!hit){older=null;continue}
+   const pt=[freqX(hit[1]),levelY(level(hit[2])),zAge(j/(N-1))];
+   if(older)line(older,pt,col,selected?2:1.15,mix(selected?.95:.65,.075,j/(N-1)));
+   older=pt;if(j===0){point(pt,selected?C.head:col,selected?5:3,1,'circle',!selected,1);label(pt,String(i+1).padStart(2,'0'),col,'center',0,-13)}
+  }
+ }
+ const v=current.find(x=>x[0]===ids[sel-1]);
+ metrics([['PARTIAL '+String(sel).padStart(2,'0'),v?fmt(v[1],1)+' Hz':'—'],['TRACK ID',v?String(v[0]):'—'],['LEVEL',v?fmt(20*Math.log10(v[2]),1)+' dB':'—']]);
+}
 function spectralRidge(p,t){
+ if(host.spectralView?.frames.length)return actualRidge(p,host.spectralView);
  const C=themeColors,N=reduced?16:31;
  specGrid(p.history);
  const rows=[],ridge=[];for(let j=0;j<N;j++){const age=j/(N-1)*p.history,z=zAge(j/(N-1)),ts=t-age,pts=[];for(let i=0;i<=114;i++){let o=i/114*MAXOCT,f=freqAt(o);pts.push([freqX(f),levelY(spectrum(p,ts,f)),z])}rows.push(pts);ridge.push([freqX(freqAt(sweepOct(p,ts))),levelY(1),z])}
@@ -172,6 +216,7 @@ function spectralRidge(p,t){
  metrics([['CREST',fmt(f,0)+' Hz'],['BANDWIDTH',fmt(p.width,2)+' oct'],['HISTORY',fmt(p.history,1)+' s']]);
 }
 function partialTrails(p,t){
+ if(host.spectralView?.frames.length)return actualTrails(p,host.spectralView);
  const C=themeColors,N=reduced?24:60,sel=+p.selected;specGrid(p.history);
  const shapes=['circle','square','diamond','triangle','plus','circle'];
  for(let n=1;n<=6;n++){const selected=n===sel,col=selected?C.active:C.muted;const pts=[];for(let j=0;j<N;j++){const age=j/(N-1)*p.history,s=partial(p,n,t-age);pts.push([freqX(s.f),levelY(s.amp),zAge(j/(N-1))])}for(let j=N-2;j>=0;j--)line(pts[j],pts[j+1],col,selected?2:1.15,mix(selected?.95:.65,.075,j/(N-1)));line([pts[0][0],Y,Z],pts[0],col,1,selected?.55:.24,[3,4]);point(pts[0],col,selected?4.8:3.3,1,shapes[n-1],!selected,1);label(pts[0],String(n).padStart(2,'0'),col,'center',0,-13);if(selected){point(pts[0],C.head,8,1,'circle',true,2)}}
@@ -208,7 +253,11 @@ const renderers=[persistence,cycleStack,spectralRidge,partialTrails,multiHeads,e
 let lastRender=-Infinity;
 function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=Math.max(0,(now-last)/1000);last=now;if(playing)time+=dt*rate;
  const shown=held?holdTime:time;
- if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];setupProjection();renderers[idx](current().p,shown);drawAll();audioEngine?.update();if(idx===4)renderSteps();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
+ if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];
+ if(host.geometry)host.geometry.length=0
+ host.motionTime=shown
+ host.cv=controlSignal(current().id,current().p,host.motionTime)
+ setupProjection();renderers[idx](current().p,shown);drawAll();audioEngine?.update();host.onFrame?.();if(idx===4)renderSteps();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
  if(!query.has('thumb'))requestAnimationFrame(tick);
 }
 
@@ -247,7 +296,12 @@ host.instrument={
  play(v){playing=v;syncTransport()},
  slider(){return $('behavior').querySelector('input[type=range]')},
  state(){return {panX:camera.panX,panY:camera.panY,yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,projection:camera.projection,params:clone(current().p),playing}},
- restore(v){if(!v)return;for(const [k,val] of Object.entries(v.params)){if(!Object.hasOwn(current().p,k))continue;if(typeof val==="number"&&Math.abs(val)<=10000||typeof val==="boolean"||typeof val==="string"&&val.length<64||Array.isArray(val)&&val.length<=256&&val.every(Number.isFinite))current().p[k]=val};Object.assign(camera,{panX:v.panX||0,panY:v.panY||0,yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,projection:v.projection});playing=v.playing;buildControls();syncCam();syncTransport()}
+ restore(v){if(!v)return;for(const [k,val] of Object.entries(v.params)){if(!Object.hasOwn(current().p,k))continue;
+ if(k==='voices'){
+  if(Array.isArray(val)&&val.length===3&&val.every(o=>o&&Number.isInteger(o.steps)&&o.steps>=3&&o.steps<=24&&Number.isInteger(o.hits)&&o.hits>=0&&o.hits<=o.steps&&Number.isInteger(o.rotation)&&Math.abs(o.rotation)<=24))current().p.voices=clone(val)
+  continue
+ }
+ if(typeof val==="number"&&Math.abs(val)<=10000||typeof val==="boolean"||typeof val==="string"&&val.length<64||Array.isArray(val)&&val.length<=256&&val.every(Number.isFinite))current().p[k]=val};Object.assign(camera,{panX:v.panX||0,panY:v.panY||0,yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,projection:v.projection});playing=v.playing;buildControls();syncCam();syncTransport()}
 };
 if(!query.has('thumb'))requestAnimationFrame(tick);
 // Pure functions exposed solely for repeatable local tests, not network access.
@@ -256,3 +310,4 @@ host.instrument.stop=()=>{visibleNow=false;audioEngine?.detach();monitor.disconn
 };
 
 export { mountSpace };
+
