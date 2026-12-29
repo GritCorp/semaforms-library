@@ -15,7 +15,7 @@ test('master has unity dry path at zero Drive, original output gain and compensa
  const g=masterGains(masterSettings())
  assert.equal(g.dry,1);assert.equal(g.wet,0);assert.equal(g.volume,.7);assert.equal(g.trim,1)
  const full=masterGains({volume:100,drive:100})
- assert.ok(Math.abs(20*Math.log10(full.volume*full.trim/(.7/.8**2))-12)<1e-8)
+ assert.ok(Math.abs(20*Math.log10(full.volume*full.trim/(.7/.8**2))-18)<1e-8)
  assert.equal(full.boost,320)
  const half=masterGains({volume:80,drive:50})
  assert.ok(half.boost>30&&half.dry<.15)

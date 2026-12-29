@@ -359,7 +359,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: bd64f7da861f36156d66e52514cfe66630c7a7e9cf32b033a7b0fb23461213a8
+// Canvas build SHA-256: 0aab339a02679accbed149b4ff370bcb589b2c21169cf07a38c4e6c7576260eb
 // src/audio/master.js
 const module_src_audio_master_js=(()=>{
 const masterDefaults={volume:80,drive:0}
@@ -375,11 +375,11 @@ function masterGains({volume,drive}){
  const amount=drive/100
  const boost=320**(amount**.7)
  const mix=1-(1-amount)**3
- // Above the original 80% reference, split the extra 12 dB around compression.
+ // Above the original 80% reference, split the extra 18 dB around compression.
  const top=Math.max(0,(volume-80)/20)
  // Match the shaped path at a reference peak of 0.18. Keep zero drive fully dry.
  return {dry:1-mix,boost,wet:mix*.18/Math.tanh(.18*boost),
-  volume:.7*(volume/80)**2*10**(.2*top),trim:10**(.4*top)}
+  volume:.7*(volume/80)**2*10**(.5*top),trim:10**(.4*top)}
 }
 
 function createMaster(ctx,settings){

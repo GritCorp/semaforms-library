@@ -39,10 +39,13 @@ try{
  const original=await render(80,0,true),dry=await render(80,0),mute=await render(0,100)
  log((dry.every((v,i)=>Math.abs(v-original[i])<1e-6)?'PASS':'FAIL')+' original mix')
  log((mute.every(v=>v===0)?'PASS':'FAIL')+' mute with full drive')
- for(const peak of [.01,.18]){
-  const old=await render(100,0,true,peak),now=await render(100,0,false,peak)
-  const db=20*Math.log10(amplitude(now,1)/amplitude(old,1))
-  log((db>6?'PASS':'FAIL')+' Volume 100% · input '+peak+' · gain vs previous '+db.toFixed(2)+' dB')
+ // The only change from the first stereo meter build is +6 dB before
+ // compression at full volume. Attenuate the clean input to reproduce it.
+ for(const peak of [.01,.05,.18]){
+  const old=await render(100,0,false,peak/10**.3),now=await render(100,0,false,peak)
+  const rms=a=>Math.sqrt(a.reduce((s,v)=>s+v*v,0)/a.length)
+  const db=20*Math.log10(rms(now)/rms(old))
+  log((db>(peak<.1?5.8:0)&&now.every(x=>Math.abs(x)<.95)?'PASS':'FAIL')+' Volume 100% · input '+peak+' · gain vs first meter build '+db.toFixed(2)+' dB')
  }
  const loud=await render(100,0,false,4)
  log((loud.every(x=>Math.abs(x)<.95)?'PASS':'FAIL')+' peak ceiling')

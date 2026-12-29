@@ -11,11 +11,11 @@ function masterGains({volume,drive}){
  const amount=drive/100
  const boost=320**(amount**.7)
  const mix=1-(1-amount)**3
- // Above the original 80% reference, split the extra 12 dB around compression.
+ // Above the original 80% reference, split the extra 18 dB around compression.
  const top=Math.max(0,(volume-80)/20)
  // Match the shaped path at a reference peak of 0.18. Keep zero drive fully dry.
  return {dry:1-mix,boost,wet:mix*.18/Math.tanh(.18*boost),
-  volume:.7*(volume/80)**2*10**(.2*top),trim:10**(.4*top)}
+  volume:.7*(volume/80)**2*10**(.5*top),trim:10**(.4*top)}
 }
 
 function createMaster(ctx,settings){
