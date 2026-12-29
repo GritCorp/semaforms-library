@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>Canvas master audio checks</title>
+<h1>Master output · offline audio</h1><pre id="result"></pre>
+<script type="module">
+import {createMaster,stereoMeter} from '../src/audio/master.js'
+const sr=48000,log=s=>document.getElementById('result').textContent+=s+'\n'
+async function render(volume,drive,legacy=false,peak=.18){
+ const ctx=new OfflineAudioContext(2,sr,sr),osc=ctx.createOscillator(),level=ctx.createGain()
+ osc.frequency.value=300;level.gain.value=peak;osc.connect(level)
+ if(legacy){
+  const gain=ctx.createGain(),lim=ctx.createDynamicsCompressor()
+  gain.gain.value=.7*(volume/80)**2;lim.threshold.value=-12;lim.ratio.value=12
+  level.connect(gain);gain.connect(lim);lim.connect(ctx.destination)
+ }else level.connect(createMaster(ctx,{volume,drive}).input)
+ osc.start()
+ const buffer=await ctx.startRendering()
+ return buffer.getChannelData(0).slice(sr/2)
+}
+function amplitude(a,h){
+ let x=0,y=0
+ for(let i=0;i<a.length;i++){
+  const angle=i*2*Math.PI*300*h/sr
+  x+=a[i]*Math.cos(angle);y+=a[i]*Math.sin(angle)
+ }
+ return Math.hypot(x,y)*2/a.length
+}
+try{
+ const stereo=new OfflineAudioContext(2,sr,sr)
+ const graph=createMaster(stereo,{volume:80,drive:0})
+ const meter=stereoMeter(stereo,stereo.captureBus)
+ const source=stereo.createBufferSource()
+ source.buffer=stereo.createBuffer(2,sr,sr)
+ source.buffer.getChannelData(0).fill(.08)
+ source.buffer.getChannelData(1).fill(.02)
+ source.connect(graph.input);source.start()
+ const buffer=await stereo.startRendering()
+ const [left,right]=meter(0)
+ const valid=[left,right].every((c,i)=>Math.abs(c.peak-buffer.getChannelData(i)[sr-1])<.0001)
+ log((valid&&left.peak>right.peak*3.99?'PASS':'FAIL')+' stereo output peaks '+left.peak.toFixed(5)+' / '+right.peak.toFixed(5))
+ const original=await render(80,0,true),dry=await render(80,0),mute=await render(0,100)
+ log((dry.every((v,i)=>Math.abs(v-original[i])<1e-6)?'PASS':'FAIL')+' original mix')
+ log((mute.every(v=>v===0)?'PASS':'FAIL')+' mute with full drive')
+ for(const peak of [.01,.18]){
+  const old=await render(100,0,true,peak),now=await render(100,0,false,peak)
+  const db=20*Math.log10(amplitude(now,1)/amplitude(old,1))
+  log((db>6?'PASS':'FAIL')+' Volume 100% · input '+peak+' · gain vs previous '+db.toFixed(2)+' dB')
+ }
+ const loud=await render(100,0,false,4)
+ log((loud.every(x=>Math.abs(x)<.95)?'PASS':'FAIL')+' peak ceiling')
+ let prev=-1
+ for(const drive of [0,25,50,75,100]){
+  const a=await render(80,drive,false,.02),third=amplitude(a,3)/amplitude(a,1)
+  log((third>prev&&a.every(Number.isFinite)?'PASS':'FAIL')+' Drive '+drive+'% · third harmonic / fundamental '+(100*third).toFixed(3)+'%')
+  prev=third
+ }
+}catch(e){log('FAIL '+e.message)}
+</script>

@@ -1,3 +1,4 @@
+import { masterControls } from './ui/master.js';
 import { ensembleSettings } from './audio/ensemble.js';
 import { effectsPanel } from './ui/effects.js';
 import { delaySettings } from './audio/delay.js';
@@ -98,7 +99,8 @@ function pinch(){const [[a,b],[c,d]]=touches.values();return [(a+c)/2,(b+d)/2-st
 stage.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let a=touches.size===2&&pinch();touches.set(e.pointerId,[e.clientX,e.clientY]);if(a){let b=pinch();zoom(z*b[2]/a[2],a[0],a[1]);x+=b[0]-a[0];y+=b[1]-a[1]}else{x+=e.clientX-p[0];y+=e.clientY-p[1]}project()}
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>touches.delete(e.pointerId)
 const layout=innerWidth<750?'small':'large',key='sf.canvas.prism.r1.'+layout
-const snapshot=()=>serializeComposition({paper,x,y,z,units})
+const mixer=masterControls({before,persist})
+const snapshot=()=>serializeComposition({paper,x,y,z,units,master:mixer.values})
 function persist(){clearTimeout(clock);clock=setTimeout(()=>{try{localStorage.setItem(key,snapshot())}catch{$('hint').textContent='Use File to save a copy'}},280)}
 function before(){history.push(snapshot());if(history.length>35)history.shift();future=[];buttons()}
 function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
@@ -120,8 +122,8 @@ function update(u){
 }
 function transport(){
  for(const [id,k,name] of [['play',running?'pause':'play',running?'Pause':'Play'],['listen',sound?'sound':'off',sound?'Sound on':'Sound off']]){
- $(id).innerHTML=icon(k)+'<span>'+name+'</span>';$(id).title=name;$(id).setAttribute('aria-label',name)}
- $('listen').classList.toggle('on',sound);units.forEach(update)
+ $(id).innerHTML=icon(k);$(id).title=name;$(id).setAttribute('aria-label',name)}
+ $('listen').classList.toggle('on',sound);mixer.monitor(sound&&running);units.forEach(update)
 }
 $('play').onclick=()=>{running=!running;transport()}
 $('listen').onclick=async()=>{if(!sound){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{await sharedAudio().resume()}catch{return alert('Enable audio in your browser and retry.')}running=true}sound=!sound;transport();}
@@ -447,7 +449,7 @@ function example(){
 }
 function restore(data){
  const a=parseComposition(data,catalog)
- reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
+ reset();mixer.restore(a.master);shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
  a.units.forEach(({source},i)=>{
   const driver=units[source]
   if(Number.isInteger(source)&&source!==i&&!isSequencer(units[i].id)&&(isSequencer(driver?.id)||driver?.id==='WAV-01')){

@@ -48,7 +48,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 #theme-roles input[type=color]{height:44px;padding:1px}
 #theme-message{margin-bottom:0}
 #theme{flex:none}
-@media(min-width:1411px) and (max-width:1570px){
+@media(min-width:1561px) and (max-width:1720px){
  header{padding-inline:12px;gap:7px}
  header nav{gap:4px}
  header nav :is(a,button){padding-inline:5px}
@@ -56,9 +56,9 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
  .transport{gap:4px;margin-left:0}
  .transport #play,.transport #listen,.transport #file,.transport #launch{padding-inline:7px}
 }
-@media(max-width:1410px){header{flex-wrap:wrap;gap:7px}.transport{order:0;margin-left:auto}#swatches{order:2;margin:0}#theme{order:3}nav{order:1}header{display:grid;grid-template-columns:auto auto 1fr auto}nav{grid-column:1/3;grid-row:2}.transport{grid-column:3/5;grid-row:1}#swatches{grid-column:3;grid-row:2;justify-self:end}#theme{grid-column:4;grid-row:2}}
+@media(max-width:1560px){header{flex-wrap:wrap;gap:7px}.transport{order:0;margin-left:auto}#swatches{order:2;margin:0}#theme{order:3}nav{order:1}header{display:grid;grid-template-columns:auto auto 1fr auto}nav{grid-column:1/3;grid-row:2}.transport{grid-column:3/5;grid-row:1}#swatches{grid-column:3;grid-row:2;justify-self:end}#theme{grid-column:4;grid-row:2}}
 @media(max-width:750px){header{display:flex;padding:7px 10px;gap:4px 6px}nav{flex:1;justify-content:space-between}nav :is(a,button){border:0;padding:0 3px;height:29px}#theme{order:2;margin-left:auto;height:29px}#swatches{order:3;width:100%;justify-content:space-between}#swatches button{height:27px;width:9%;max-width:36px}#theme-roles{grid-template-columns:repeat(2,1fr)}#editor{padding:14px}#editor h2{font-size:21px}#menu{top:41px}header strong{display:none}header h1{font-size:clamp(15px,4.6vw,21px)}.transport{gap:4px}#rack{height:85px}.tile{height:76px}}
-@media(min-width:751px) and (max-width:1410px){nav{grid-column:1/3}header{grid-template-columns:auto minmax(100px,1fr) auto auto}#swatches{margin-left:auto}}
+@media(min-width:751px) and (max-width:1560px){nav{grid-column:1/3}header{grid-template-columns:auto minmax(100px,1fr) auto auto}#swatches{margin-left:auto}}
 @media(max-width:750px) and (min-width:465px){nav{flex-basis:68%}}
 @media(max-height:520px){header{padding-block:3px}#rack{height:65px}.tile{height:61px}footer{display:none}#dock{bottom:8px}}
 @media(max-width:750px){
@@ -187,12 +187,84 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 #changeLog p{font:15px/1.45 Arial,sans-serif;margin:8px 0 0}
 @media(max-width:480px){header nav{font-size:11px;gap:2px}header nav :is(a,button){padding-inline:1px}}
 @media(max-width:380px){header nav{grid-column:1/-1}header #theme{grid-area:3/3}header #swatches{grid-column:1/3}}
+.masterStrip{display:flex;gap:8px;align-items:center;padding:0 10px;border-inline:1px solid var(--edge);background:var(--panel)}
+.masterDial{display:grid;grid-template-columns:30px 39px;grid-template-rows:14px 15px;column-gap:5px;align-items:center;cursor:ns-resize;touch-action:none;border-radius:4px;padding-block:3px}
+.masterDial span{display:block;color:var(--mid);font-size:10px;line-height:1}
+.masterDial b{font:600 12px/1 monospace;color:var(--fg)}
+.masterDial:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.masterDial svg{grid-row:1/3;width:30px;height:30px;fill:none;stroke:var(--edge);stroke-width:2;stroke-linecap:round}
+.masterDial .arc{stroke:var(--a);stroke-dasharray:var(--arc)}
+.masterDial circle{fill:var(--hover);stroke:none}
+.masterDial .needle{stroke:var(--fg);transform-origin:16px 16px;transform:rotate(var(--turn))}
+.masterDial:hover .needle,.masterDial:focus .needle{stroke:var(--a)}
+#performance .line{flex-wrap:wrap}
+@media(max-width:980px){
+ .masterStrip{padding-inline:6px;gap:5px}
+ .masterDial{grid-template-columns:26px 36px;column-gap:3px}
+ .masterDial svg{width:26px;height:26px}
+ header strong{display:none}
+}
+@media(min-width:751px) and (max-width:870px){
+ header{grid-template-columns:auto 1fr auto auto}
+ header nav{grid-column:1/3;justify-self:start}
+ header .transport{grid-column:2/5;justify-self:end}
+ header nav :is(a,button){padding-inline:4px}
+ #swatches button{width:24px}
+}
+@media(max-width:590px){
+ header h1{grid-area:1/1/2/3}
+ header #theme{grid-area:1/3}
+ header nav{grid-area:2/1/3/4}
+ header #swatches{grid-area:3/1/4/4}
+ header .transport{grid-area:4/1/5/4;justify-content:space-between;width:100%}
+ #menu{top:147px}
+ .transport{flex-wrap:wrap}
+ #performance .line{left:6px;right:6px;top:6px;gap:3px}
+ #performance .reset,#performance .exit{font-size:11px;padding:0 4px}
+}
+@media(max-width:390px){
+ .masterDial{grid-template-columns:24px 30px;column-gap:2px}
+ .masterDial span{font-size:9px}
+ .masterDial b{font-size:10px}
+ .masterStrip{padding-inline:2px;gap:3px}
+ .transport #play,.transport #listen,.transport #launch,.transport #file{padding-inline:2px}
+ header .transport{gap:1px}
+ header .transport #recBtn{min-width:20px;padding:0}
+ header .transport #file{font-size:10px;padding:0}
+}
+.transport #play,.transport #listen,#performance .stagePlay,#performance .stageSound{padding:0;width:32px;flex:none}
+.stereoVU{width:136px;flex:none;display:grid;gap:3px;background:var(--panel);padding:3px 4px;border-radius:4px;font:9px/1 monospace;color:var(--mid);font-variant-numeric:tabular-nums}
+.vuChannel{display:grid;grid-template-columns:11px 1fr;align-items:center}
+.stereoVU b,.line .stereoVU b{font:inherit;margin:0}
+.vuTrack{height:10px;position:relative;overflow:hidden;background:var(--edge);mask-image:repeating-linear-gradient(90deg,black 0 calc(4.1667% - 1px),transparent calc(4.1667% - 1px) 4.1667%)}
+.vuFill{height:100%;background:linear-gradient(90deg,var(--a) 0 91.667%,var(--red) 91.667%);clip-path:inset(0 calc(100% - var(--level)) 0 0)}
+.vuPeak{position:absolute;inset:0 auto 0 clamp(0px,calc(var(--peak) - 2px),calc(100% - 3px));width:3px;background:var(--fg);opacity:var(--showPeak)}
+@media(max-width:1100px){
+ .stereoVU{width:100px}
+}
+@media(max-width:870px){
+ .transport #play,.transport #listen{width:28px}
+ .stereoVU{width:84px}
+}
+@media(max-width:690px){
+ header{position:relative}
+ #canvasMeter{width:84px}
+}
+@media(max-width:690px) and (min-width:591px){
+ header h1{font-size:13px}
+ header nav{grid-column:1/4;margin-right:100px;justify-content:flex-start;gap:12px;width:fit-content}
+ .transport #file,.transport #launch{padding-inline:3px}
+}
+@media(max-width:470px){
+ #canvasMeter{position:absolute;top:5px;left:calc(50% + 13px);transform:translateX(-50%);width:clamp(78px,27vw,122px)}
+ #performance .stereoVU{order:5;width:100%}
+}
 </style>
 <header><h1><a href="https://zya.is/semaforms/" aria-label="SEMAFORMS+ home"><i></i>SEMAFORMS+</a></h1><strong>Canvas</strong>
 <nav><a href="https://zya.is/semaforms/">Galleries</a><a href="https://zya.is/semaforms/v1.html">v1 ↗</a><a href="https://zya.is/semaforms/v2.html">v2 ↗</a><a href="https://zya.is/semaforms/about.html">About</a><button id="changes" aria-haspopup="dialog" aria-controls="changeLog">Change log</button></nav>
 <div id="swatches" role="group" aria-label="Theme presets"></div>
 <button id="theme" aria-expanded="false" aria-controls="editor">Customise</button>
-<div class="transport"><button id="play"></button><button id="listen"></button><button id="launch" title="Performance preview">Stage</button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
+<div class="transport"><button id="play"></button><button id="listen"></button><div class="masterStrip" id="canvasMaster" role="group" aria-label="Master output"></div><div class="stereoVU" id="canvasMeter" role="group" aria-label="Stereo master meter"></div><button id="launch" title="Performance preview">Stage</button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
 
 <dialog id="editor">
 <div class="line"><h2>Themes</h2><select aria-label="Theme preset" id="theme-preset"></select><button id="theme-reset">Reset</button><button id="theme-close">Close ×</button></div>
@@ -253,10 +325,11 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p id="recMsg" role="status"></p>
 </dialog>
 <div id="recMonitor" hidden><canvas id="recMini" aria-label="Live recording preview"></canvas><button id="recFold" aria-label="Toggle preview">−</button></div>
-<dialog id="performance" aria-label="Performance preview"><canvas></canvas><div class="line"><button class="stagePlay"></button><button class="stageSound"></button><button class="reset">Reset view</button><button class="exit">Canvas ×</button></div><small>STAGE / 01   ·   Drag to orbit   /   Pinch or scroll to zoom</small></dialog>
+<dialog id="performance" aria-label="Performance preview"><canvas></canvas><div class="line"><button class="stagePlay"></button><button class="stageSound"></button><div class="masterStrip" id="stageMaster" role="group" aria-label="Master output"></div><div class="stereoVU" id="stageMeter" role="group" aria-label="Stereo master meter"></div><button class="reset">Reset view</button><button class="exit">Canvas ×</button></div><small>STAGE / 01   ·   Drag to orbit   /   Pinch or scroll to zoom</small></dialog>
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
+<p><b>Master output.</b> The stereo meter shows left and right output levels with peak markers. Adjust Volume and Drive in Canvas or Stage. Both knobs affect playback and recordings, and save with your patch. Drag up or right to increase, down or left to decrease. You can also use the arrow keys. Double-click to reset.</p>
 <p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
 <p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any sound generator. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
 <p><b>Density.</b> Layer up to 64 voices with independent tuning groups, timing, stereo spread and movement. Density and Delay have separate tabs and switches. Both effects save with each instrument.</p>
@@ -286,7 +359,237 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: 2e4b38aba58ac50a86dc353907d64c3dc5b4eba5233046528b49f158f72362f6
+// Canvas build SHA-256: bd64f7da861f36156d66e52514cfe66630c7a7e9cf32b033a7b0fb23461213a8
+// src/audio/master.js
+const module_src_audio_master_js=(()=>{
+const masterDefaults={volume:80,drive:0}
+function masterSettings(data){
+ const out={...masterDefaults}
+ for(const key of Object.keys(out)){
+  if(Number.isFinite(data?.[key]))out[key]=Math.max(0,Math.min(100,Math.round(data[key])))
+ }
+ return out
+}
+
+function masterGains({volume,drive}){
+ const amount=drive/100
+ const boost=320**(amount**.7)
+ const mix=1-(1-amount)**3
+ // Above the original 80% reference, split the extra 12 dB around compression.
+ const top=Math.max(0,(volume-80)/20)
+ // Match the shaped path at a reference peak of 0.18. Keep zero drive fully dry.
+ return {dry:1-mix,boost,wet:mix*.18/Math.tanh(.18*boost),
+  volume:.7*(volume/80)**2*10**(.2*top),trim:10**(.4*top)}
+}
+
+function createMaster(ctx,settings){
+ const input=ctx.createGain(),dry=ctx.createGain(),boost=ctx.createGain()
+ const shape=ctx.createWaveShaper(),wet=ctx.createGain(),volume=ctx.createGain()
+ // Scale the shaper domain to +/- 4 so high input levels approach saturation smoothly.
+ shape.curve=Float32Array.from({length:8193},(_,i)=>Math.tanh((i-4096)/1024))
+ shape.oversample='2x'
+ input.connect(dry);dry.connect(volume)
+ input.connect(boost);boost.connect(shape);shape.connect(wet);wet.connect(volume)
+ const lim=ctx.createDynamicsCompressor()
+ lim.threshold.value=-12;lim.ratio.value=12
+ // Both speakers and recorder share the final soft ceiling. Pass quiet samples unchanged.
+ const trim=ctx.createGain(),ceiling=ctx.createWaveShaper()
+ ceiling.curve=Float32Array.from({length:8193},(_,i)=>{
+  const x=(i-4096)/4096,a=Math.abs(x)
+  return a<=.8?x:Math.sign(x)*(.8+.15*Math.tanh((a-.8)/.15))
+ })
+ volume.connect(lim);lim.connect(trim);trim.connect(ceiling)
+ ceiling.connect(ctx.destination);ctx.captureBus=ceiling
+ function apply(settings,initial=false){
+  const values=masterGains(settings)
+  values.boost/=4
+  for(const [key,node] of Object.entries({dry,boost,wet,volume,trim})){
+   if(initial)node.gain.value=values[key]
+   else node.gain.setTargetAtTime(values[key],ctx.currentTime,.012)
+  }
+ }
+ apply(settings,true)
+ return {input,apply}
+}
+
+let ac,graph,settings=masterSettings()
+function setMaster(data){
+ settings=masterSettings(data)
+ graph?.apply(settings)
+ return settings
+}
+function sharedAudio(){
+ if(!ac){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)()
+  graph=createMaster(ctx,settings)
+  ac=ctx
+ }
+ return ac
+}
+function getMaster(){return graph.input}
+
+// A read-only tap after the soft ceiling, shared by Canvas and Stage.
+function stereoMeter(ctx,output){
+ const split=ctx.createChannelSplitter(2)
+ output.connect(split)
+ const channels=[0,1].map(i=>{
+  const analyser=ctx.createAnalyser()
+  analyser.fftSize=ctx.sampleRate>60000?4096:2048
+  split.connect(analyser,i)
+  return {analyser,samples:new Float32Array(analyser.fftSize),level:0,peak:0,hold:0}
+ })
+ let last
+ return now=>{
+  const dt=last===undefined?33:Math.max(0,now-last)
+  last=now
+  for(const channel of channels){
+   const {analyser,samples}=channel
+   analyser.getFloatTimeDomainData(samples)
+   let sum=0,peak=0
+   for(let i=0;i<samples.length;i++){
+    const v=samples[i]
+    sum+=v*v;peak=Math.max(peak,Math.abs(v))
+   }
+   const rms=Math.sqrt(sum/samples.length)
+   // Approach 99% of a sustained level in 300 ms. Hold peaks for half a second.
+   channel.level+= (rms-channel.level)*(1-Math.exp(-dt/(rms>channel.level?65:180)))
+   if(peak>=channel.peak){channel.peak=peak;channel.hold=now+500}
+   else if(now>channel.hold)channel.peak=Math.max(peak,channel.peak*10**(-dt*.0012))
+  }
+  return channels
+ }
+}
+let meter
+function readMaster(now){
+ if(!ac)return null
+ meter??=stereoMeter(ac,ac.captureBus)
+ return meter(now)
+}
+
+return { sharedAudio, getMaster, masterDefaults, masterSettings, masterGains, createMaster, setMaster, stereoMeter, readMaster };
+
+})();
+
+// src/ui/master.js
+const module_src_ui_master_js=(()=>{
+const { masterDefaults, setMaster, readMaster } = module_src_audio_master_js;
+
+function masterControls({before,persist}){
+ let values=setMaster()
+ const views=[]
+ function restore(data){
+  values=setMaster(data)
+  for(const draw of views)draw()
+ }
+ for(const id of ['canvasMaster','stageMaster']){
+  const panel=document.getElementById(id)
+  for(const [key,label] of [['volume','Volume'],['drive','Drive']]){
+   const dial=document.createElement('div')
+   dial.className='masterDial'
+   dial.tabIndex=0
+   dial.setAttribute('role','slider')
+   dial.setAttribute('aria-label','Master '+key)
+   dial.setAttribute('aria-valuemin','0')
+   dial.setAttribute('aria-valuemax','100')
+   dial.setAttribute('aria-orientation','vertical')
+   dial.title='Master '+key+' · Drag up or right to increase · Shift for fine adjustment · Double-click to reset'
+   dial.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.1 25.9a14 14 0 1 1 19.8 0"/><path class="arc" pathLength="100" d="M6.1 25.9a14 14 0 1 1 19.8 0"/><circle cx="16" cy="16" r="10"/><path class="needle" d="M16 8v6"/></svg><span>'+label+'</span>'
+   const readout=document.createElement('b')
+   dial.append(readout);panel.append(dial)
+   views.push(()=>{
+    const value=values[key]
+    dial.style.setProperty('--turn',(value*2.7-135)+'deg')
+    dial.style.setProperty('--arc',value+' 100')
+    dial.setAttribute('aria-valuenow',value)
+    dial.setAttribute('aria-valuetext',value+'%')
+    readout.textContent=value+'%'
+   })
+   let drag
+   function change(value){
+    value=Math.round(Math.max(0,Math.min(100,value)))
+    if(value===values[key])return
+    if(!drag||!drag.changed)before()
+    if(drag)drag.changed=true
+    restore({...values,[key]:value});persist()
+   }
+   dial.onpointerdown=e=>{
+    if(e.button!==0||drag)return
+    dial.focus();dial.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:values[key]}
+   }
+   dial.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    const dx=e.clientX-drag.x,dy=drag.y-e.clientY
+    if(!drag.axis){
+     if(Math.max(Math.abs(dx),Math.abs(dy))<2)return
+     drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y'
+    }
+    drag.value=Math.max(0,Math.min(100,drag.value+(drag.axis==='x'?dx:dy)/(e.shiftKey?5:1.2)))
+    drag.x=e.clientX;drag.y=e.clientY
+    change(drag.value)
+   }
+   dial.onlostpointercapture=dial.onpointercancel=dial.onpointerup=e=>{
+    if(drag?.id===e.pointerId)drag=null
+   }
+   dial.ondblclick=()=>change(masterDefaults[key])
+   dial.onkeydown=e=>{
+    const v=values[key],step=e.shiftKey?5:1
+    const keys={ArrowUp:v+step,ArrowRight:v+step,ArrowDown:v-step,ArrowLeft:v-step,
+     PageUp:v+10,PageDown:v-10,Home:0,End:100,Enter:masterDefaults[key]}
+    if(!Object.hasOwn(keys,e.key))return
+    e.preventDefault();e.stopPropagation();change(keys[e.key])
+   }
+  }
+ }
+ restore(values)
+ return {restore,monitor:masterMeter(),get values(){return values}}
+}
+return { masterControls };
+
+function masterMeter(){
+ const panels=['canvasMeter','stageMeter'].map(id=>{
+  const panel=document.getElementById(id)
+  panel.title='Master output · RMS and peak hold · dBFS'
+  const rows=['Left','Right'].map(label=>{
+   const row=document.createElement('div')
+   row.className='vuChannel'
+   row.setAttribute('role','meter')
+   row.setAttribute('aria-label',label+' master level')
+   row.setAttribute('aria-valuemin','-72');row.setAttribute('aria-valuemax','0')
+   row.innerHTML='<b>'+label[0]+'</b><div class="vuTrack"><div class="vuFill"></div><div class="vuPeak"></div></div>'
+   panel.append(row)
+   return row
+  })
+  return rows
+ })
+ const db=v=>Math.max(-72,Math.min(0,20*Math.log10(v||0)))
+ function paint(data){
+  for(const rows of panels)rows.forEach((row,i)=>{
+   const level=db(data?.[i].level),peak=db(data?.[i].peak)
+   row.style.setProperty('--level',(level+72)/72*100+'%')
+   row.style.setProperty('--peak',(peak+72)/72*100+'%')
+   row.style.setProperty('--showPeak',peak>-72?1:0)
+   const value=Math.round(level)
+   if(row.getAttribute('aria-valuenow')!==String(value)){
+    row.setAttribute('aria-valuenow',value)
+    row.setAttribute('aria-valuetext',value===-72?'Below −72 dBFS':value+' dBFS')
+   }
+  })
+ }
+ let frame=0,last=-Infinity
+ function tick(now){
+  if(now-last>=30){last=now;paint(readMaster(now))}
+  frame=requestAnimationFrame(tick)
+ }
+ paint(null)
+ return on=>{
+  if(on&&!frame)frame=requestAnimationFrame(tick)
+  if(!on&&frame){cancelAnimationFrame(frame);frame=0;paint(null)}
+ }
+}
+
+})();
+
 // src/audio/ensemble-dsp.js
 const module_src_audio_ensemble_dsp_js=(()=>{
 // Self-contained so the inline worklet and buffered fallback run identical code.
@@ -2130,18 +2433,6 @@ return { chaoticAssignments, chaoticPresets, chaoticPreset, chaoticSeed, chaotic
 
 })();
 
-// src/audio/master.js
-const module_src_audio_master_js=(()=>{
-
-let ac,master;function sharedAudio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.7;const lim=ac.createDynamicsCompressor();lim.threshold.value=-12;lim.ratio.value=12;master.connect(lim);lim.connect(ac.destination);ac.captureBus=lim}return ac}
-
-// Access only after sharedAudio() has initialized the graph.
-function getMaster(){return master}
-
-return { sharedAudio, getMaster };
-
-})();
-
 // src/audio/engine.js
 const module_src_audio_engine_js=(()=>{
 const { attachDelay } = module_src_audio_delay_js;
@@ -3462,7 +3753,7 @@ return { mountSeries };
 const module_src_core_composition_js=(()=>{
 
 function record(u){let {id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude}=u;return {transportState:u.transportState,delay:u.delay?{...u.delay}:undefined,fxTab:u.fxTab,ensemble:u.ensemble?structuredClone(u.ensemble):undefined,fxOpen:u.ensemble?!!u.fxOpen:undefined,inputRing:['SEQ-02','SEQ-03'].includes(u.input?.id)?u.inputRing??0:undefined,visual:u.visual?{...u.visual}:undefined,id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude,expanded:u.expanded,state:u.api.state(),material:u.material,freezeWindow:u.freezeWindow,chaoticPreset:u.chaoticPreset,chaoticSeed:u.chaoticSeed}}
-function serializeComposition({paper,x,y,z,units}){return JSON.stringify({version:1,paper,x,y,z,units:units.map(u=>({...record(u),source:u.input?units.indexOf(u.input):undefined}))})}
+function serializeComposition({paper,x,y,z,units,master}){return JSON.stringify({version:1,paper,x,y,z,master,units:units.map(u=>({...record(u),source:u.input?units.indexOf(u.input):undefined}))})}
 function parseComposition(data,catalog){
  const a=JSON.parse(data)
  if(a.version!==1||!Array.isArray(a.units)||![a.x,a.y,a.z].every(Number.isFinite)||a.z<=0||a.units.some(u=>!catalog.has(u.id)||!u.state?.params||![u.x,u.y,u.w,u.h,u.gain,u.speed,u.state.zoom,u.state.yaw,u.state.pitch].every(Number.isFinite)||u.gain<0||u.gain>100||u.w<290||u.w>1300||u.h<245||u.h>1100||u.speed<.1||u.speed>3))throw Error('Invalid canvas')
@@ -3892,6 +4183,7 @@ return { initRecorder };
 
 // src/main.js
 const module_src_main_js=(()=>{
+const { masterControls } = module_src_ui_master_js;
 const { ensembleSettings } = module_src_audio_ensemble_js;
 const { effectsPanel } = module_src_ui_effects_js;
 const { delaySettings } = module_src_audio_delay_js;
@@ -3992,7 +4284,8 @@ function pinch(){const [[a,b],[c,d]]=touches.values();return [(a+c)/2,(b+d)/2-st
 stage.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let a=touches.size===2&&pinch();touches.set(e.pointerId,[e.clientX,e.clientY]);if(a){let b=pinch();zoom(z*b[2]/a[2],a[0],a[1]);x+=b[0]-a[0];y+=b[1]-a[1]}else{x+=e.clientX-p[0];y+=e.clientY-p[1]}project()}
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>touches.delete(e.pointerId)
 const layout=innerWidth<750?'small':'large',key='sf.canvas.prism.r1.'+layout
-const snapshot=()=>serializeComposition({paper,x,y,z,units})
+const mixer=masterControls({before,persist})
+const snapshot=()=>serializeComposition({paper,x,y,z,units,master:mixer.values})
 function persist(){clearTimeout(clock);clock=setTimeout(()=>{try{localStorage.setItem(key,snapshot())}catch{$('hint').textContent='Use File to save a copy'}},280)}
 function before(){history.push(snapshot());if(history.length>35)history.shift();future=[];buttons()}
 function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
@@ -4014,8 +4307,8 @@ function update(u){
 }
 function transport(){
  for(const [id,k,name] of [['play',running?'pause':'play',running?'Pause':'Play'],['listen',sound?'sound':'off',sound?'Sound on':'Sound off']]){
- $(id).innerHTML=icon(k)+'<span>'+name+'</span>';$(id).title=name;$(id).setAttribute('aria-label',name)}
- $('listen').classList.toggle('on',sound);units.forEach(update)
+ $(id).innerHTML=icon(k);$(id).title=name;$(id).setAttribute('aria-label',name)}
+ $('listen').classList.toggle('on',sound);mixer.monitor(sound&&running);units.forEach(update)
 }
 $('play').onclick=()=>{running=!running;transport()}
 $('listen').onclick=async()=>{if(!sound){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{await sharedAudio().resume()}catch{return alert('Enable audio in your browser and retry.')}running=true}sound=!sound;transport();}
@@ -4341,7 +4634,7 @@ function example(){
 }
 function restore(data){
  const a=parseComposition(data,catalog)
- reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
+ reset();mixer.restore(a.master);shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
  a.units.forEach(({source},i)=>{
   const driver=units[source]
   if(Number.isInteger(source)&&source!==i&&!isSequencer(units[i].id)&&(isSequencer(driver?.id)||driver?.id==='WAV-01')){

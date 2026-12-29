@@ -35,3 +35,11 @@ Open **FX → Delay** and click **Echo**. Each generator saves its own settings.
 Choose **Stereo** for distinct repeats on both channels, **Ping-pong** for alternating sides, **Tape** for saturated repeats with adjustable wobble, or **Diffuse** for a softer ambient tail. Set Width, Warmth, Low cut, Feedback and Mix independently of Density. Feedback tops out at 92%.
 
 Free time covers 10–4,000 ms. Sync uses the connected Euclidean ring’s tempo and playback speed or the local tempo when unlinked. T means triplet and D means dotted. Synced times stop at eight seconds. Timing is approximate. In Safari at 48 kHz, a 300 ms Stereo echo peaked at 300, 603 and 905 ms. Open [the offline impulse test](tests/delay.html) over HTTP to check repeat timing and channels without speaker output.
+
+## Master output
+
+Canvas and Stage share Volume and Drive between Sound and the other performance controls. Drag up or right to increase, down or left to decrease. Hold Shift while dragging for finer changes. Arrow keys move one point, Page Up and Page Down move ten. Double-click or press Enter to restore a knob’s default. Undo and composition files include both values.
+
+All instrument outputs feed a common saturation stage, then Volume and the existing output compressor. Volume above 80% adds up to 12 dB over the first master build, split between the compressor input and output. Playback and recording share a soft output ceiling. Drive blends progressively stronger soft clipping with the original signal, reaching 320× gain before saturation at full Drive. Compensation is calibrated at a reference peak of 0.18, so perceived loudness can still vary. Volume 80% and Drive 0% preserve the previous gain. Open [the offline master check](tests/master.html) over HTTP to compare the original mix, silence and harmonic changes.
+
+The horizontal L/R meter in both views reads the final stereo signal after the soft ceiling. The bars show smoothed RMS over a −72 to 0 dBFS range. Each peak marker holds for half a second. Pause and Sound off clear the display.

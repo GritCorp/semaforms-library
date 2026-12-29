@@ -67,7 +67,7 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  assert.equal(after,before);
  const shell=read('shell.html');
  // Prism r1.1 shell with SEQ-03 controls and the shared FX footer. Retain the original Recorder as the audio and catalogue reference.
- assert.equal(createHash('sha256').update(shell).digest('hex'),'cc02539c39861178af91ef61ac2b3050669f8a7b8aad51e7f671264aa7c35cb5');
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'bc20e734e46c2d6dc0d8af3e44e95ad916da0b85054a21e1bfb463f742a5ad38');
  const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
  assert.ok(marker,'Canvas release fingerprint');
  assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
