@@ -14,10 +14,19 @@ const jiIntervals=Array.from({length:jiSpan*2+1},(_,i)=>{
 function advancePitch(host,now){
  const dt=host.lastPitchTime==null?0:Math.max(0,now-host.lastPitchTime)
  host.lastPitchTime=now
- const mult=host.pitchRatio||1,depth=host.driftAmplitude||0
+ const mult=(host.pitchRatio||1)*(host.inputPitch?.()||1),depth=host.driftAmplitude||0
  if(!depth){host.driftedRatio=mult;return}
  host.driftPhase=((host.driftPhase||0)+dt*host.driftSpeed)%1
  host.driftedRatio=mult*2**(depth*Math.sin(2*Math.PI*host.driftPhase)/1200)
+}
+// One oscillator per ring, shared by every listener even with percussion muted.
+const multipliers=new Map(jiIntervals.map(q=>[q.label,q.mult]))
+function ringPitch(voice,clock,time){
+ clock.pitchRatio=multipliers.get(voice.ratio)??1
+ clock.driftSpeed=voice.driftSpeed??.1
+ clock.driftAmplitude=voice.driftAmplitude??0
+ advancePitch(clock,time)
+ return clock.driftedRatio
 }
 function initDrift(u){
  u.driftSpeed=Number.isFinite(u.driftSpeed)?clamp(u.driftSpeed,.01,2):.10
@@ -26,4 +35,4 @@ function initDrift(u){
  u.host.driftPhase=Math.random();u.host.lastPitchTime=null
 }
 
-export { jiSpan, jiIntervals, advancePitch, initDrift };
+export { jiSpan, jiIntervals, advancePitch, ringPitch, initDrift };

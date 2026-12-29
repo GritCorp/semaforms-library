@@ -1,3 +1,5 @@
+import { attachDelay } from './delay.js';
+import { attachEnsemble } from './ensemble.js';
 import { createSpectralVoice, spectralAssignments } from './spectral.js';
 import { createChaoticVoice, chaoticAssignments } from './chaotic.js';
 import { sharedAudio, getMaster } from './master.js';
@@ -9,15 +11,17 @@ const TAU=Math.PI*2, mod=(x,n)=>((x%n)+n)%n, mag=a=>Math.hypot(...a);
  // The adapter provides live transport and simulation values; no family globals.
 function createSound({$, host, camera, current, transport, getSimulation, getTime, getImpulses}){
  const button=$('listen'),level=$('loudness'),meter=$('audioMeter'),info=$('sonicInfo');
- let ctx,bus,output,voices,noiseFilter,hiss,spectral,chaotic,spectralOutlet,enabled=false,prev={},lastId='',lastTime=-1,alarm=0,stopped=false,pulseBudget=0;
+ let delay,fx,ctx,bus,output,voices,noiseFilter,hiss,spectral,chaotic,spectralOutlet,enabled=false,prev={},lastId='',lastTime=-1,alarm=0,stopped=false,pulseBudget=0;
  const {abs,sin,cos,exp,floor,round,min,max,PI,sqrt}=Math;
  const clips=(x,l=0,h=1)=>max(l,min(h,x)),pitch=k=>110*2**(k/12),steps=[0,2,3,7,9,10,14];
  function setup(){
    ctx=sharedAudio();
    output=ctx.createGain();output.gain.value=0;analyser=ctx.createAnalyser();analyser.fftSize=2048;samples=new Float32Array(analyser.fftSize);
    output.connect(analyser);analyser.connect(getMaster());
+   if(host.delay)delay=attachDelay(ctx,output,analyser,host)
    const unused=()=>{if(!stopped&&enabled&&ctx.state==='interrupted'){mute();report('Interrupted · tap Enable sound')}};
    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.21;comp.connect(output);spectralOutlet=comp;
+   if(host.ensemble)fx=attachEnsemble(ctx,comp,output,host);
    bus=ctx.createGain();bus.gain.value=0;bus.connect(comp);
    voices=Array.from({length:10},(_,i)=>{
     const osc=ctx.createOscillator(),gain=ctx.createGain(),pan=ctx.createStereoPanner();
@@ -61,14 +65,14 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    else if(ctx.currentTime<testing)report('Test tone');
    else report(host.chaoticStatus||host.spectralStatus|| (peak>.00018?'Signal active':'Listening for events'))
  }
- function mute(){host.power=0;
+ function mute(){delay?.stop();fx?.stop();host.power=0;
    ++attempt;clearTimeout(watchdog);enabled=false;silence();releaseSpectral();releaseChaotic();if(output)glide(output.gain,0,.009);
    button.textContent='Enable sound';button.setAttribute('aria-pressed','false');
    bar.value=0;peak=0;report('Sound off');
    clearTimeout(alarm);alarm=setTimeout(()=>{if(!enabled){if(ctx&&ctx.state==='running')silence()}},130)
  }
  function detach(){
-   stopped=true;++attempt;enabled=false;clearTimeout(alarm);clearTimeout(watchdog);silence();releaseSpectral();releaseChaotic();if(output)glide(output.gain,0,.008);
+   delay?.stop();fx?.stop();stopped=true;++attempt;enabled=false;clearTimeout(alarm);clearTimeout(watchdog);silence();releaseSpectral();releaseChaotic();if(output)glide(output.gain,0,.008);
    document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',mute);
    if(ctx){setTimeout(()=>analyser.disconnect(),100)}
    void 0
@@ -159,7 +163,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    }else src.connect(g);
    g.connect(lr);lr.connect(bus);src.start(now)
  }
- function strike(f,str=.23,decay=.18,pan=0,bend=1){
+ function strike(f,str=.23,decay=.18,pan=0,bend=1,tuning=1){
    if(pulseBudget--<=0||![f,str,decay,pan,bend].every(Number.isFinite)||str<=0)return;
    let k=mode;
    if(k==='drum'||k==='skin')k=f<130?'kick':f<400?'snare':'hat';
@@ -168,7 +172,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    if(k==='gear'||k==='tick'||k==='sand')decay*=.47;
    if(k==='plate'||k==='bell'||k==='wire'||k==='spring'){decay=decay*1.75+.21;bend=1.004}
    if(k==='tape')for(let i=1;i<=3;i++)hit(f*.998**i,str*.52**i,decay,i%2?-.6:.6,1,k,i*.146);
-   hit(f,str,decay,pan,bend,k)
+   hit(f*tuning,str,decay,pan,bend,k)
  }
  function patch(key,n){
    seed=n+1;mode=palettes[key].split(' ')[n];grainAt=0;
@@ -195,7 +199,8 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    }
    if(!enabled||!ctx||stopped)return;
    if(lastId!==id){patch(key,n);lastId=id;info.textContent=names[mode]+' · '+info.textContent}
-   if(!transport.playing||transport.held||document.hidden){host.lastPitchTime=null;silence();releaseSpectral();releaseChaotic();return}
+   if(!transport.playing||transport.held||document.hidden){delay?.stop();fx?.stop();host.lastPitchTime=null;silence();releaseSpectral();releaseChaotic();return}
+   fx?.update();delay?.update()
    advancePitch(host,ctx.currentTime)
    const simState=getSimulation(),t=simState?.t??getTime();
    if(((ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined')||typeof ctx.createScriptProcessor==='function')&&spectralAssignments[id]){
@@ -236,8 +241,11 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
       const ph=headPhase(p,k,t),j=floor(ph),active=p['pat'+k][j]&&ph-j<p.duration;
       tone(i,pitch(steps[(j*3+2*i)%7]+i*12),active?.18:0,i?.52:-.52,'triangle')
     }else{
-     const step=floor(ringStep(p,t));
-     if(changed('ring',step))p.voices.forEach((v,i)=>{if(isHit(mod(step,v.steps),v.steps,v.hits,v.rotation))strike([57,228,1210][i],[.43,.25,.13][i],[.38,.19,.085][i],(i-1)*.52,[2.8,1.18,1.03][i])})
+     p.voices.forEach((v,i)=>{
+      const step=floor(ringStep(p,t,i))
+      if(changed('ring'+i,step)&&isHit(mod(step,v.steps),v.steps,v.hits,v.rotation))
+       strike([57,228,1210][i],[.43,.25,.13][i],[.38,.19,.085][i],(i-1)*.52,[2.8,1.18,1.03][i],host.ringPitches?.[i]??1)
+     })
     }
    }else if(key==='WAV'){
     const q=t*1.6;

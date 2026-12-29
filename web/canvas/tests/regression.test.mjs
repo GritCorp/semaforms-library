@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { items } from '../src/elements/catalog.js';
 import { jiIntervals, jiSpan, advancePitch, initDrift } from '../src/core/tuning.js';
 import { serializeComposition, parseComposition } from '../src/core/composition.js';
+import { attachDelay, delaySettings } from '../src/audio/delay.js';
+import { attachEnsemble, ensembleSettings } from '../src/audio/ensemble.js';
 import { createSound } from '../src/audio/engine.js';
 import { mountSpace } from '../src/elements/space.js';
 import { mountMatter } from '../src/elements/matter.js';
@@ -64,8 +66,8 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  const after=read('index.html');
  assert.equal(after,before);
  const shell=read('shell.html');
- // Reviewed Prism r1.1 shell. Retain the original Recorder as the audio and catalogue reference.
- assert.equal(createHash('sha256').update(shell).digest('hex'),'d15857ee93fe15f9b38d4e646944348d790a7e2861a71942964e726ba66413b7');
+ // Prism r1.1 shell with SEQ-03 controls and the shared FX footer. Retain the original Recorder as the audio and catalogue reference.
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'bb203a4c3ee932b9fff75795813f1875f20d930ea1469d5045791e773d9c6c1d');
  const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
  assert.ok(marker,'Canvas release fingerprint');
  assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
@@ -102,12 +104,13 @@ function runEngine(id,migrated){
  };
  for(const [fn,kind] of Object.entries({createGain:'gain',createAnalyser:'analyser',createDynamicsCompressor:'comp',createOscillator:'osc',createStereoPanner:'pan',createBufferSource:'source',createBiquadFilter:'filter'}))ctx[fn]=()=>node(kind);
  const master=node('master'),host={pitchRatio:1.5,driftAmplitude:15,driftSpeed:.1,driftPhase:.25},camera={yaw:-29,zoom:1};
+ if(migrated){host.ensemble=ensembleSettings();host.delay=delaySettings()}
  const study={id,p:structuredClone(defs.get(id))};
  const fakeBodies=Array.from({length:10},(_,i)=>({x:[.2*i,.1*i,.3],v:[.3+i*.2,.2,.1],r:.2+i*.02,flash:i}));
  const sim={t:0,bodies:fakeBodies,particles:fakeBodies,y:Array.from({length:24},(_,i)=>i/24),v:Array.from({length:24},(_,i)=>Math.sin(i)),hits:1,strikes:1,last:.1,events:1,grown:.6,map:new Map([['a',1]]),faces:[{v:[.5,.4,.8]}]};
  const nodes=new Map();
  const $=i=>{if(!nodes.has(i))nodes.set(i,{textContent:'',value:i==='loudness'?40:0,setAttribute(k,v){this[k]=v}});return nodes.get(i)};
- const context=vm.createContext({Math:math,$,host,camera,current:()=>study,sharedAudio:()=>ctx,getMaster:()=>master,master,playing:true,held:false,time:0,impulses:[0],sim:catalog.get(id)[0]==='space'?undefined:sim,
+ const context=vm.createContext({Math:math,attachDelay,attachEnsemble,$,host,camera,current:()=>study,sharedAudio:()=>ctx,getMaster:()=>master,master,playing:true,held:false,time:0,impulses:[0],sim:catalog.get(id)[0]==='space'?undefined:sim,
   syncTransport(){},updateControls(){},document:{hidden:false,addEventListener(){},removeEventListener(){}},window:{addEventListener(){},removeEventListener(){}},navigator:{},performance:{now:()=>time*1000},setTimeout:()=>0,clearTimeout(){}});
  // Evaluate the source with the same deterministic test environment. Old engine's
  // family-scoped dependencies are supplied exactly as they were in the original file.
@@ -145,3 +148,12 @@ for(const [,id] of items){
  });
 }
 
+
+test('Change log follows About and lists the archive newest first',()=>{
+ const shell=read('shell.html');
+ assert.match(shell,/About<\/a><button id="changes"/);
+ const log=shell.split('<dialog id="changeLog"')[1].split('</dialog>')[0];
+ const dates=Array.from(log.matchAll(/<time datetime="([0-9-]+)"/g),m=>m[1]);
+ assert.deepEqual(dates,[...new Set(dates)].sort().reverse());
+ for(const day of [29,28,25,23,21])assert.ok(dates.includes('2026-12-'+day));
+});

@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canvas delay audio checks</title>
+<h1>Delay impulse responses</h1>
+<p>Offline render at 48 kHz. Peaks are in milliseconds. No speaker output.</p>
+<pre id="results"></pre>
+<script type="module">
+import {attachDelay,delaySettings,delayModes} from '../src/audio/delay.js'
+const sr=48000,log=text=>document.getElementById('results').textContent+=text+'\n'
+for(const mode of delayModes){
+ try{
+  const ctx=new OfflineAudioContext(2,sr*2,sr),input=ctx.createGain(),out=ctx.createGain()
+  const src=ctx.createBufferSource()
+  src.buffer=ctx.createBuffer(2,sr,sr)
+  for(let i=0;i<2;i++)src.buffer.getChannelData(i)[sr/4]=.5
+  src.connect(input);input.connect(out);out.connect(ctx.destination)
+  const host={delay:delaySettings({mode,enabled:true,time:300,mix:100,width:100,feedback:50}),delayVersion:0}
+  const fx=attachDelay(ctx,input,out,host)
+  fx.update();src.start()
+  const buffer=await ctx.startRendering()
+  const channels=[buffer.getChannelData(0),buffer.getChannelData(1)]
+  const peaks=channels.map(data=>[0,1,2,3].map(n=>{
+   let amp=0,ms=0
+   for(let i=(250+300*n-10)*48;i<(250+300*n+60)*48;i++){
+    if(!Number.isFinite(data[i]))throw Error('Non-finite samples')
+    if(Math.abs(data[i])>amp){amp=Math.abs(data[i]);ms=i/48-250}
+   }
+   return {amp,ms}
+  }))
+  const [l,r]=peaks
+  const echo=({amp,ms},n)=>amp>.001&&Math.abs(ms-n*300)<5
+  if(l[0].amp>.001||!echo(l[1],1))throw Error('Unexpected first echo '+JSON.stringify(l))
+  if(mode==='Ping-pong'){
+   if(!echo(r[2],2)||!echo(l[3],3)||r[1].amp>.001||l[2].amp>.001)throw Error('Channel alternation '+JSON.stringify(peaks))
+  }else if(!echo(r[1],1)||!echo(l[2],2))throw Error('Missing stereo repeat')
+  if(mode==='Diffuse'&&!channels[0].slice(32000,38000).some(x=>Math.abs(x)>.0001))throw Error('Missing diffuse tail')
+  log('PASS '+mode+' '+peaks.map(row=>row.slice(1).map(p=>p.amp<.001?'–':p.ms.toFixed(2)).join(' / ')).join(' | '))
+ }catch(e){log('FAIL '+mode+' '+e.message)}
+}
+</script>

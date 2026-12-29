@@ -48,6 +48,7 @@ class Node {
    this.children.push(node)
   }
  }
+ get options(){return this.children}
  add(a){this.append(a)}
  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(n=>n!==this)}
  replaceChildren(...a){this.children=[];this.append(...a)}
@@ -126,16 +127,21 @@ test('voice A gates 5 steps out of 16, modulation varies and visual bounds are f
 })
 test('connections, edited Euclidean patterns and independent visual values round trip',()=>{
  const a=instrument('SEQ-03'),b=instrument('FRQ-05')
- b.visual.height=185;b.input=a
+ b.visual.height=185;b.input=a;b.inputRing=2
+ a.api.ring().lengths[4]=175;a.api.ring().release=220
  const s=a.api.state();s.params.voices[0].hits=3;a.api.restore(s)
  const json=serializeComposition({units:[a,b],x:0,y:0,z:1})
  const out=parseComposition(json,catalog)
  assert.equal(out.units[1].source,0)
+ assert.equal(out.units[1].inputRing,2)
+ assert.equal(out.units[0].state.params.voices[0].lengths[4],175)
+ assert.equal(out.units[0].state.params.voices[0].release,220)
  assert.equal(out.units[0].state.params.voices[0].hits,3)
  assert.equal(out.units[1].visual.height,185)
  assert.equal(out.units[0].visual.height,100)
 })
-test('standalone controller initializes the three-face demo and opens Stage',async()=>{
+async function controllerFixture(){
+ doc.nodes={}
  const {readFileSync}=await import('node:fs')
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  const script=html.split('<script type="module">')[1].split('</script>')[0]
@@ -148,15 +154,19 @@ test('standalone controller initializes the three-face demo and opens Stage',asy
  Node.prototype.getBoundingClientRect=()=>({top:0,bottom:700,left:0,right:1300})
  Node.prototype.offsetHeight=410
  doc.body=new Node()
- doc.getElementById('family').options=[{}]
+ doc.getElementById('family').add({})
  Object.assign(doc.getElementById('stage'),{clientWidth:1320,clientHeight:690})
  jobs.length=0
+ const find=(root,pred)=>pred(root)?root:(root?.children||[]).map(child=>find(child,pred)).find(Boolean)
+ const byText=(root,text)=>find(root,n=>n.tagName==='BUTTON'&&n.textContent===text)
+ return {script,find,byText}
+}
+test('standalone controller initializes the three-face demo and opens Stage',async()=>{
+ const {script,find,byText}=await controllerFixture()
  Function(script)()
  const cards=doc.getElementById('world').children
  assert.deepEqual(cards.map(x=>x.dataset.face),['Instrument','Visuals','Information'])
  for(const job of jobs.splice(0))job(performance.now()+100)
- const find=(root,pred)=>pred(root)?root:(root?.children||[]).map(child=>find(child,pred)).find(Boolean)
- const byText=(root,text)=>find(root,n=>n.tagName==='BUTTON'&&n.textContent===text)
  const iris=cards[0],nav=iris.firstChild
  const world=doc.getElementById('world')
  // At low zoom the old reveal() changed scale and clamped both axes.
@@ -175,9 +185,11 @@ test('standalone controller initializes the three-face demo and opens Stage',asy
  assert.equal(doc.getElementById('engineGuide').open,true)
  doc.getElementById('engineGuide').open=false
  byText(iris,'Connect').click()
- const driver=find(iris,n=>n.textContent==='← Euclidean Rings')
- assert(driver);driver.click()
- assert(find(iris,n=>n.textContent==='Disconnect'))
+ for(const ring of ['A','B','C']){
+  const driver=find(iris,n=>n.title==='Connect ring '+ring+' · ← Euclidean Rings')
+  assert(driver);driver.click()
+  assert.equal(find(iris,n=>n.title==='Disconnect ring '+ring+' · ← Euclidean Rings').attrs['aria-pressed'],'true')
+ }
  const phase=find(iris,n=>n.textContent==='← Phase Loom')
  assert(phase);phase.click()
  assert.equal(cards.length,4)
@@ -187,6 +199,47 @@ test('standalone controller initializes the three-face demo and opens Stage',asy
  doc.getElementById('launch').click()
  for(const job of jobs.splice(0))job(performance.now()+250)
  assert(doc.getElementById('performance').open)
+})
+test('all 74 legacy generators expose independent, initially bypassed FX beside Controls',async()=>{
+ const {script,byText}=await controllerFixture()
+ // Load all 74 legacy elements without FX fields, then exercise the actual bundled UI.
+ const units=items.map(([,id],i)=>{
+  const u=instrument(id)
+  const state=u.api.state()
+  u.api.stop()
+  return {id,state,x:i*370,y:0,w:345,h:355,speed:1,gain:40}
+ })
+ const stored=JSON.stringify({version:1,x:0,y:0,z:1,units})
+ localStorage.getItem=k=>k.startsWith('sf.canvas.prism.')?stored:null
+ jobs.length=0
+ Function(script)()
+ const all=doc.getElementById('world').children
+ assert.equal(all.length,74)
+ for(const [i,card] of all.entries()){
+  const name=items[i][3]
+  const fx=byText(card,'FX')
+  assert.equal(fx.attrs['aria-label'],'FX for '+name)
+  assert.equal(fx.parentElement.children.at(-1).attrs['aria-label'],'Controls for '+name)
+  fx.click()
+  const power=byText(card,'Ensemble')
+  assert.equal(power.attrs['aria-pressed'],'false',name)
+  power.click()
+  assert.equal(power.attrs['aria-pressed'],'true',name)
+  byText(card,'Delay').click()
+  const echo=byText(card,'Echo')
+  assert.equal(echo.attrs['aria-pressed'],'false',name)
+  echo.click()
+  assert.equal(echo.attrs['aria-pressed'],'true',name)
+  byText(card,'Density').click()
+  assert.equal(byText(card,'Ensemble').attrs['aria-pressed'],'true',name)
+  byText(card,'Delay').click()
+  assert.equal(byText(card,'Echo').attrs['aria-pressed'],'true',name)
+  byText(card,'Density').click()
+  fx.click()
+  fx.click()
+  assert.equal(byText(card,'Ensemble').attrs['aria-pressed'],'true',name)
+  fx.click()
+ }
 })
 
 test('More unfolds only the remaining rows and adapts to resizing, tabs and flips',()=>{

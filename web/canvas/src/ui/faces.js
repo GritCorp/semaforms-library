@@ -1,5 +1,5 @@
 import { sourceLines, sourceRevisions } from './source-lines.js';
-import { performanceSettings, bounds, choices } from '../core/performance.js';
+import { performanceSettings, bounds, choices, inputLevel } from '../core/performance.js';
 import { orbit, drawScene } from './scene.js';
 
 const names=['Instrument','Information','Visuals']
@@ -172,27 +172,42 @@ function info(u,page,ctx){
     make(row,'span','','+')
    }
   }else{
-   make(body,'div','caption','Input / level + visual height')
+   make(body,'div','caption','Input / level, ring pitch + visual height')
+   function ringRow(target,source,title){
+    const row=make(body,'div','relation ringRoute')
+    make(row,'div','',title)
+    for(const [i,name] of ['A','B','C'].entries()){
+     const on=!!source&&target.input===source&&(target.inputRing??0)===i
+     const b=button(row,name,()=>connect(target,on?null:'SEQ-03',source,i))
+     b.setAttribute('aria-pressed',String(on))
+     b.title=(on?'Disconnect ':source?'Connect ':'Add & connect ')+'ring '+name+' · '+title
+     b.setAttribute('aria-label',b.title)
+    }
+   }
    const incoming=u.input
-   if(incoming){
+   if(incoming&&incoming.id!=='SEQ-03'){
     const row=button(body,'← '+incoming.name,()=>connect(u,null),'relation')
     make(row,'span','','Disconnect')
    }
-   for(const [sid,role] of [['SEQ-03','Gate · voice A'],['WAV-01','Modulate · phase']]){
-    if(id===sid||incoming?.id===sid)continue
-    const source=all().find(v=>v.id===sid)
-    const row=button(body,'← '+catalog.get(sid)[3],()=>connect(u,sid),'relation')
-    make(row,'span','',source?'Connect':'Add & connect')
-    make(body,'small','',role)
+   if(id!=='SEQ-03'){
+    const drivers=all().filter(v=>v.id==='SEQ-03')
+    if(!drivers.length)ringRow(u,null,'+ Euclidean Rings')
+    for(const v of drivers)ringRow(u,v,'← '+(drivers.length>1?v.box.querySelector('.num').textContent+' ':'')+v.name)
+   }
+   if(id!=='WAV-01'&&incoming?.id!=='WAV-01'){
+    const row=button(body,'← '+catalog.get('WAV-01')[3],()=>connect(u,'WAV-01'),'relation')
+    make(row,'span','',all().some(v=>v.id==='WAV-01')?'Connect':'Add & connect')
    }
    if(['SEQ-03','WAV-01'].includes(id)){
     make(body,'div','caption','Output / choose a destination')
     for(const t of all().filter(t=>t!==u)){
-     const row=button(body,'→ '+t.box.querySelector('.num').textContent+' '+t.name,()=>connect(t,t.input===u?null:id,u),'relation')
+     const title='→ '+t.box.querySelector('.num').textContent+' '+t.name
+     if(id==='SEQ-03'){ringRow(t,u,title);continue}
+     const row=button(body,title,()=>connect(t,t.input===u?null:id,u),'relation')
      make(row,'span','',t.input===u?'Disconnect':'Connect')
     }
    }
-   make(body,'p','','One input per element. A muted source still sends its signal. Change React on the Visuals face to set the height response.')
+   make(body,'p','','One input per element. A, B and C each send their own envelope, transpose and drift. Ring tuning combines with the destination tuning. Select it again to disconnect. A muted source still sends its signal. Change React on the Visuals face to set the height response.')
   }
   measure()
  }
@@ -272,10 +287,10 @@ function mountFaces(u,bar,front,ctx){
  visuals(u,panels[2],ctx)
  u.capture=on=>{u.host.geometry=on?[]:null}
  u.applyGain=()=>{
-  const gain=u.input?Math.round(u.gain*(u.input.host.cv??1)):u.gain
+  const gain=u.input?Math.round(u.gain*inputLevel(u)):u.gain
   if(u.lastGain!==gain){u.lastGain=gain;u.api.volume(gain)}
  }
- u.host.onFrame=()=>{u.applyGain();if(u.face===2)u.draw()}
+ u.host.onFrame=()=>{u.applyGain();if(u.face===2)u.draw();if(u.face===0&&u.fxOpen&&u.expanded)u.drawFX()}
  u.refreshInfo=()=>{if(u.face===1)info(u,panels[1],ctx)}
  let angle=0
  function paint(){

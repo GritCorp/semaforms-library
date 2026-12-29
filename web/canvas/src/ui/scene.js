@@ -1,3 +1,4 @@
+import { inputLevel } from '../core/performance.js';
 // The same world coordinates feed the instrument, its orbit preview and the stage.
 const rad=Math.PI/180
 function orbit(canvas,view,start,end){
@@ -58,7 +59,7 @@ function drawScene(canvas,units,cam,theme,wide=false){
  c.lineJoin='round'
  const order=units.map((u,i)=>({u,x:xs[i]-cx,z:zs[i]-cz})).sort((a,b)=>(a.x-b.x)*S+(a.z-b.z)*C)
  for(const {u,x,z} of order){
-  const v=u.visual,t=u.host.motionTime||0,signal=u.input?u.input.host.cv??1:u.host.power||0
+  const v=u.visual,t=u.host.motionTime||0,signal=u.input?inputLevel(u):u.host.power||0
   const a=(v.spin*t+(wide?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
   const co=Math.cos(a),si=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b)
   const size=v.scale/100,amp=1+signal*v.react*.008

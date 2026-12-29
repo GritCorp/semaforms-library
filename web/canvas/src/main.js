@@ -1,3 +1,8 @@
+import { ensembleSettings } from './audio/ensemble.js';
+import { effectsPanel } from './ui/effects.js';
+import { delaySettings } from './audio/delay.js';
+import { ringSettings } from './core/performance.js';
+import { isHit } from './elements/signal-math.js';
 import { mountFaces } from './ui/faces.js';
 import { stageView } from './ui/scene.js';
 import { items, filterShelf } from './elements/catalog.js';
@@ -16,6 +21,12 @@ const $=id=>document.getElementById(id),stage=$('stage'),world=$('world'),tray=$
 const paths={pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8Z',off:'M11 4L5 9H2v6h3l6 5ZM16 9l6 6m-6 0 6-6',sound:'M11 4L5 9H2v6h3l6 5ZM15 8q4 4 0 8M18 5q7 7 0 14',settings:'M3 7h3m5 0h10M3 17h10m5 0h3M6 5h5v4H6zM13 15h5v4h-5z',close:'M6 6l12 12M6 18 18 6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M4 12h16M12 4v16',minus:'M4 12h16',fit:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',select:'M4 3l16 10-7 1-4 7z',hand:'M6 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v9q0 6-6 6-4 0-6-4l-4-6q0-3 4 0Z',undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',theme:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18m-3-16v14M6 7v10',file:'M6 9l6 6 6-6'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?4:1.75)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 for(const id of ['select','hand','prev','next','fit','minus','plus','undo','redo'])$(id).innerHTML=icon(id)
+$('changes').onclick=()=>{
+ const log=$('changeLog')
+ log.showModal()
+ log.scrollTop=0
+}
+$('closeChanges').onclick=()=>$('changeLog').close()
 $('file').innerHTML+=icon('file')
 let activePalette;const pal=()=>activePalette
 let paper=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,sound=false,pan=false,focus=null,units=[],x=0,y=0,z=1,page=0,history=[],future=[],clock,changed=false
@@ -119,7 +130,7 @@ function controls(u,box,quick=false){
  const primary=inputs.filter(s=>s.type==='range').slice(0,2)
  for(const s of quick?primary:inputs.filter(s=>!primary.includes(s))){
  const name=s.labels[0].firstChild.textContent
- const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(u.expanded&&quick)inspect(u)}
+ const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(!quick&&u.id==='SEQ-03')u.refreshSteps?.();if(u.expanded&&quick&&!u.fxOpen)inspect(u)}
  if(s.tagName==='SELECT'){let l=el(box,'label');l.textContent=name;let field=s.cloneNode(true);l.append(field);field.value=s.value;field.onchange=()=>{before();send(field.value);inspect(u);arrange();persist()}}
  else slider(box,name,s,send)
  }
@@ -147,14 +158,66 @@ function showDetails(u,toggle,panel){
 }
 function unfold(u,open){
  u.expanded=!!open
- u.toggle.setAttribute('aria-expanded',String(u.expanded))
+ u.toggle.setAttribute('aria-expanded',String(u.expanded&&!u.fxOpen))
+ u.fxButton.setAttribute('aria-expanded',String(u.expanded&&u.fxOpen))
+ u.host.watchFX=u.expanded&&u.fxOpen&&u.fxTab==='density'
+ u.host.fxVersion++
  u.panel.hidden=!u.expanded
  if(u.expanded)inspect(u)
 }
+function ringEditor(u,settings){
+ const v=u.api.ring()
+ const grid=el(settings,'div','ringSteps')
+ const length={min:25,max:400,step:5,format:n=>n+'%'}
+ let index=0
+ const field=slider(settings,'Note length',length,n=>{
+  v.lengths[index]=length.value=n
+  draw()
+ })
+ field.parentElement.style.gridColumn='1 / -1'
+ const label=el(settings,'small','ringCaption')
+ function select(i){
+  index=i;length.value=v.lengths[i];field.sync();draw()
+ }
+ function draw(){
+  for(const [i,b] of Array.from(grid.children).entries()){
+   const hit=isHit(i,v.steps,v.hits,v.rotation)
+   b.className=hit?'hit':''
+   b.setAttribute('aria-pressed',String(i===index))
+   b.title='Step '+(i+1)+(hit?' · hit':' · rest')+' · '+v.lengths[i]+'%'
+   b.setAttribute('aria-label',b.title)
+   b.style.setProperty('--length',Math.min(100,v.lengths[i])+'%')
+  }
+  label.textContent='Step '+(index+1)+(grid.children[index].className?' · hit':' · rest')+'   /   100% = one step'
+ }
+ u.refreshSteps=()=>{
+  grid.replaceChildren()
+  for(let i=0;i<v.steps;i++)action(grid,String(i+1),()=>select(i))
+  select(Math.min(index,v.steps-1))
+ }
+ u.refreshSteps()
+ el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · envelope'
+ for(const [k,max] of [['attack',1000],['decay',1000],['sustain',100],['release',2000]]){
+  const src={min:0,max,value:v[k],step:k==='sustain'?1:5,format:n=>n+(k==='sustain'?'%':' ms')}
+  slider(settings,k[0].toUpperCase()+k.slice(1),src,n=>v[k]=src.value=n)
+ }
+}
 function inspect(u){
  const panel=u.panel;panel.replaceChildren()
+ if(u.fxOpen){
+  effectsPanel(u,{el,action,slider,before,persist,arrange,showDetails,pal})
+  return
+ }
  const settings=el(panel,'div','params');controls(u,settings)
+ const ring=u.id==='SEQ-03'?u.api.ring():null
+ const tuning=ring??u
+ if(ring)ringEditor(u,settings)
  for(const [k,l,min,max,step] of [['gain','Volume',0,100,1],['speed','Playback speed',.1,3,.05]]){
+ if(ring&&k==='speed'){
+  el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · playback and pitch'
+  slider(settings,l,{min,max,step,get value(){return ring.speed}},v=>u.api.ringSpeed(v))
+  continue
+ }
  const src={min,max,step,get value(){return u[k]}};const sliderEl=slider(settings,l,src,v=>{u[k]=v;update(u)});if(k==="gain")u.gainSlider=sliderEl}
  if(spectralAssignments[u.id]){
   const src={min:0,max:2,step:.025,value:u.freezeWindow,format:v=>v===0?'Full flow':(v*1000).toFixed(0)+' ms'};
@@ -171,8 +234,8 @@ function inspect(u){
   u.chaoticListener=()=>{st.textContent=u.host.chaoticStatus||'Sound off / paused'};
   u.host.addEventListener('chaoticstatus',u.chaoticListener);
  }
- const pitch={min:-jiSpan,max:jiSpan,step:1,value:jiIntervals.findIndex(q=>q.label===u.ratio)-jiSpan,format:v=>jiIntervals[v+jiSpan].label}
- const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;u.ratio=jiIntervals[v+jiSpan].label;u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
+ const pitch={min:-jiSpan,max:jiSpan,step:1,value:jiIntervals.findIndex(q=>q.label===tuning.ratio)-jiSpan,format:v=>jiIntervals[v+jiSpan].label}
+ const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;tuning.ratio=jiIntervals[v+jiSpan].label;if(!ring)u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
  control.parentElement.style.gridColumn='1 / -1'
  control.title='Just intonation · Double-click to reset to 1:1'
  control.ondblclick=()=>{before();control.value=0;control.oninput()}
@@ -180,8 +243,8 @@ function inspect(u){
   ['driftSpeed','Drift speed',.01,2,.01,.10,v=>v.toFixed(2)+' Hz'],
   ['driftAmplitude','Drift amplitude',0,100,.1,0,v=>v?'±'+v.toFixed(1)+' ¢':'0 ¢']
  ]){
-  const src={min,max,step,value:u[k],format}
-  const input=slider(settings,label,src,v=>{src.value=u[k]=u.host[k]=v})
+  const src={min,max,step,value:tuning[k],format}
+  const input=slider(settings,label,src,v=>{src.value=tuning[k]=v;if(!ring)u.host[k]=v})
   input.parentElement.style.gridColumn='1 / -1'
   input.title=(k==='driftSpeed'?'Pitch drift cycles per second':'Maximum pitch deviation in cents')+' · Double-click to reset'
   input.ondblclick=()=>{before();input.value=reset;input.oninput()}
@@ -200,8 +263,9 @@ function neighbor(u,id){
  return create({id,x:left,y:top,w:u.w,h:u.h})
 }
 function add(u,id){before();const v=neighbor(u,id);choose(v);relations();fit();persist()}
-function connect(u,id,source){
+function connect(u,id,source,ring=0){
  before()
+ u.inputRing=ring
  let added=false
  u.input=id?(source||units.find(v=>v.id===id&&u!==v)):null
  if(id&&!u.input){u.input=neighbor(u,id);added=true}
@@ -236,6 +300,7 @@ function engineGuide(u,engine){
 }
 function create(data){
  const u={w:354,h:364,gain:40,muted:false,speed:1,...data,input:null}
+ if(![0,1,2].includes(u.inputRing))u.inputRing=0
  if(!jiIntervals.some(q=>q.label===u.ratio))u.ratio='1:1'
  u.name=catalog.get(u.id)[3];const box=u.box=el(world,'article');position(u)
  const bar=el(box,'div','bar'),frame=el(box,'div','frame')
@@ -243,7 +308,15 @@ function create(data){
  el(heading,'span','num').textContent=String(units.length+1).padStart(2,'0')
  el(heading,'b').textContent=u.name
  const close=action(heading,'',()=>remove(u));close.title='Remove '+u.name;close.setAttribute('aria-label',close.title);close.innerHTML=icon('close')
- u.host=mount(frame,u.id);initDrift(u);u.api=u.host.instrument;u.api.restore(u.state)
+ // Older compositions stored these four settings once on the sequencer.
+ if(u.id==='SEQ-03'){
+  const voices=u.state?.params?.voices
+  if(Array.isArray(voices))u.state.params.voices=voices.map(v=>ringSettings(v,u))
+  Object.assign(u,{speed:1,ratio:'1:1',driftSpeed:.1,driftAmplitude:0})
+ }
+ u.host=mount(frame,u.id)
+ u.host.inputPitch=()=>u.input?.host.ringPitches?.[u.inputRing]??1
+ initDrift(u);u.api=u.host.instrument;u.api.restore(u.state)
  if(spectralAssignments[u.id]){
   u.material=u.host.spectralMaterial=spectralMaterial(u.id,u.material);
   u.freezeWindow=u.host.spectralFreeze=clamp(Number.isFinite(u.freezeWindow)?u.freezeWindow:0,0,2);
@@ -256,9 +329,9 @@ function create(data){
  u.quick=el(frame,'div','quick');controls(u,u.quick,true)
  // The compact material selector stays visible independently of Controls.
  // It uses the original footer height so diagrams keep their available space.
- let footer=frame;
+ const hasMaterial=spectralAssignments[u.id]||chaoticAssignments[u.id]
+ const footer=el(frame,'div',hasMaterial?'withFX material-footer':'withFX')
  if(spectralAssignments[u.id]){
-  footer=el(frame,'div','material-footer');Object.assign(footer.style,{display:'flex',alignItems:'center',height:'32px',flex:'none',borderTop:'1px solid var(--edge)'});
   const label=el(footer,'label');label.textContent='Material';Object.assign(label.style,{display:'flex',alignItems:'center',gap:'4px',paddingLeft:'12px',minWidth:'0',flex:'1'});
   const select=el(label,'select');select.setAttribute('aria-label','Spectral material');Object.assign(select.style,{height:'30px',minWidth:'0',maxWidth:'100%',flex:'1',fontSize:'11px'});
   for(const [id,m] of Object.entries(spectralMaterials))select.add(new Option(id==='mechanism'?'VHS':m.title.split(' · ')[0],id));
@@ -267,7 +340,6 @@ function create(data){
   select.onchange=()=>{before();u.material=u.host.spectralMaterial=select.value;hint();persist()};
  }
  if(chaoticAssignments[u.id]){
-  footer=el(frame,'div','material-footer');Object.assign(footer.style,{display:'flex',alignItems:'center',height:'32px',flex:'none',borderTop:'1px solid var(--edge)'});
   const label=el(footer,'label');label.textContent='Chaotic';Object.assign(label.style,{display:'flex',alignItems:'center',gap:'4px',paddingLeft:'12px',minWidth:'0',flex:'1'});
   const select=el(label,'select');select.setAttribute('aria-label','Chaotic preset');Object.assign(select.style,{height:'30px',minWidth:'0',maxWidth:'100%',flex:'1',fontSize:'11px'});
   for(const id of chaoticAssignments[u.id])select.add(new Option(chaoticPresets[id].name,id));
@@ -275,12 +347,27 @@ function create(data){
   const hint=()=>{select.title=chaoticPresets[u.chaoticPreset]?.text||'Classic engine'};hint();
   select.onchange=()=>{before();u.chaoticPreset=u.host.chaoticPreset=select.value;hint();persist()};
  }
- const toggle=u.toggle=action(footer,'',()=>{
-  choose(u);unfold(u,!u.expanded);arrange()
-  if(u.expanded)showDetails(u,toggle,u.panel)
+ function disclose(fx){
+  const open=!u.expanded||!!u.fxOpen!==fx
+  u.fxOpen=fx
+  choose(u);unfold(u,open);arrange()
+  if(open)showDetails(u,fx?u.fxButton:u.toggle,u.panel)
   persist()
- })
- toggle.className='disclose';if(footer!==frame)Object.assign(toggle.style,{borderTop:'0',flex:'none',alignSelf:'stretch',padding:'0 8px',height:'31px'});toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
+ }
+ u.ensemble=u.host.ensemble=ensembleSettings(data.ensemble)
+ u.delay=u.host.delay=delaySettings(data.delay)
+ u.fxTab=data.fxTab==='delay'?'delay':'density'
+ u.host.delayTempo=()=>u.input?.host.ringTempos?.[u.inputRing]??u.host.tempo??0
+ u.host.delayVersion=0
+ u.host.fxVersion=0
+ u.fxOpen=!!data.fxOpen
+ const fx=u.fxButton=action(footer,'FX',()=>disclose(true))
+ fx.className='fxTab'
+ fx.classList.toggle('fxActive',u.ensemble.enabled||u.delay.enabled)
+ fx.setAttribute('aria-label','FX for '+u.name)
+ const toggle=u.toggle=action(footer,'',()=>disclose(false))
+ toggle.className='disclose'
+ toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
  toggle.setAttribute('aria-label','Controls for '+u.name)
  u.panel=el(box,'section','details');u.panel.setAttribute('aria-label',u.name+' parameters')
  mountFaces(u,bar,frame,{before,persist,update,arrange,choose,showDetails,catalog,connect,add,engineGuide,all:()=>units,pal,stage:stageShow})
@@ -332,7 +419,7 @@ function restore(data){
   const driver=units[source]
   if(Number.isInteger(source)&&source!==i&&['SEQ-03','WAV-01'].includes(driver?.id))units[i].input=driver
  })
- project()
+ relations();units.forEach(u=>u.applyGain());project()
 }
 function travel(from,to){if(!from.length)return;to.push(snapshot());restore(from.pop());buttons()}
 $('undo').onclick=()=>travel(history,future);$('redo').onclick=()=>travel(future,history)
