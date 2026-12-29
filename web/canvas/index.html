@@ -329,6 +329,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
+<p><b>Ridge and Ribbon.</b> New visitors start with Euclidean Rings driving Spectral Ridge and Difference Ribbon. Open File → Ridge and Ribbon to recall the composition.</p>
 <p><b>Master output.</b> The stereo meter shows left and right output levels with peak markers. Adjust Volume and Drive in Canvas or Stage. Both knobs affect playback and recordings, and save with your patch. Drag up or right to increase, down or left to decrease. You can also use the arrow keys. Double-click to reset.</p>
 <p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
 <p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any sound generator. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
@@ -359,7 +360,321 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: 0aab339a02679accbed149b4ff370bcb589b2c21169cf07a38c4e6c7576260eb
+// Canvas build SHA-256: babd1bfe70c253a19f5094b42049dbe4c3fecb9c1bcd3d7ee61944efdc0d87a9
+// src/core/opening.js
+const module_src_core_opening_js=(()=>{
+// Ridge and Ribbon, captured from Canvas on 29 December 2026.
+const openingComposition={
+ "version":1,
+ "paper":false,
+ "x":-156.95386553111712,
+ "y":135.30859375,
+ "z":0.8205128205128205,
+ "master":{
+  "volume":98,
+  "drive":0
+ },
+ "units":[
+  {
+   "delay":{
+    "enabled":true,
+    "mode":"Diffuse",
+    "sync":false,
+    "division":"1/8",
+    "wobble":18,
+    "rate":0.6,
+    "diffusion":75,
+    "time":840,
+    "feedback":84,
+    "width":90,
+    "warmth":99,
+    "lowCut":160,
+    "mix":37,
+    "bpm":120
+   },
+   "fxTab":"density",
+   "ensemble":{
+    "enabled":true,
+    "seed":173,
+    "direction":"Forward",
+    "voices":49,
+    "detune":26,
+    "delay":350,
+    "grain":715,
+    "dynamics":12,
+    "width":100,
+    "movement":80,
+    "speed":0.65,
+    "mix":97,
+    "wander":2,
+    "wanderSpeed":0.18,
+    "overlap":50,
+    "scatter":0,
+    "gain":0,
+    "groups":[
+     {
+      "count":49,
+      "interval":0,
+      "level":100
+     },
+     {
+      "count":0,
+      "interval":10,
+      "level":40
+     },
+     {
+      "count":0,
+      "interval":17,
+      "level":25
+     },
+     {
+      "count":0,
+      "interval":-17,
+      "level":50
+     }
+    ]
+   },
+   "fxOpen":false,
+   "inputRing":0,
+   "visual":{
+    "form":"Hybrid",
+    "effect":"None",
+    "height":100,
+    "scale":100,
+    "density":56,
+    "grain":100,
+    "spin":14,
+    "react":36,
+    "yaw":25,
+    "pitch":19
+   },
+   "id":"SPC-01",
+   "x":376,
+   "y":0,
+   "w":356,
+   "h":412,
+   "muted":false,
+   "gain":100,
+   "speed":1,
+   "ratio":"7:12",
+   "driftSpeed":0.01,
+   "driftAmplitude":0,
+   "expanded":false,
+   "state":{
+    "panX":0,
+    "panY":0,
+    "yaw":-29,
+    "pitch":24,
+    "zoom":0.82,
+    "projection":"persp",
+    "params":{
+     "history":5,
+     "speed":0.23,
+     "center":2.7,
+     "range":0,
+     "width":0.14,
+     "harm":0.95
+    },
+    "playing":true
+   },
+   "material":"cello",
+   "freezeWindow":0,
+   "source":1
+  },
+  {
+   "transportState":"playing",
+   "fxTab":"density",
+   "visual":{
+    "form":"Hybrid",
+    "effect":"None",
+    "height":100,
+    "scale":100,
+    "density":56,
+    "grain":100,
+    "spin":14,
+    "react":36,
+    "yaw":25,
+    "pitch":19
+   },
+   "id":"SEQ-03",
+   "x":752,
+   "y":0,
+   "w":356,
+   "h":412,
+   "muted":false,
+   "gain":100,
+   "speed":1,
+   "ratio":"1:1",
+   "driftSpeed":0.1,
+   "driftAmplitude":0,
+   "expanded":false,
+   "state":{
+    "panX":0,
+    "panY":0,
+    "yaw":-44.0188281249998,
+    "pitch":5.9482421875000036,
+    "zoom":0.99,
+    "projection":"persp",
+    "params":{
+     "bpm":40,
+     "voice":"0",
+     "voices":[
+      {
+       "steps":16,
+       "hits":1,
+       "rotation":0,
+       "lengths":[400,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],
+       "attack":880,
+       "decay":0,
+       "sustain":100,
+       "release":1865,
+       "speed":0.5,
+       "ratio":"16:15",
+       "driftSpeed":0.24,
+       "driftAmplitude":31.6
+      },
+      {
+       "steps":12,
+       "hits":3,
+       "rotation":1,
+       "lengths":[330,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],
+       "attack":915,
+       "decay":380,
+       "sustain":100,
+       "release":755,
+       "speed":0.25,
+       "ratio":"5:7",
+       "driftSpeed":0.88,
+       "driftAmplitude":59.2
+      },
+      {
+       "steps":9,
+       "hits":4,
+       "rotation":1,
+       "speed":0.5,
+       "ratio":"1:1",
+       "driftSpeed":0.01,
+       "driftAmplitude":0,
+       "lengths":[100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],
+       "attack":0,
+       "decay":0,
+       "sustain":100,
+       "release":0
+      }
+     ]
+    },
+    "playing":true
+   }
+  },
+  {
+   "delay":{
+    "enabled":true,
+    "mode":"Ping-pong",
+    "sync":false,
+    "division":"1/8",
+    "wobble":18,
+    "rate":0.6,
+    "diffusion":27,
+    "time":840,
+    "feedback":85,
+    "width":90,
+    "warmth":29,
+    "lowCut":160,
+    "mix":100,
+    "bpm":120
+   },
+   "fxTab":"density",
+   "ensemble":{
+    "enabled":true,
+    "seed":173,
+    "direction":"Forward",
+    "voices":32,
+    "detune":70,
+    "delay":350,
+    "grain":190,
+    "dynamics":16.5,
+    "width":100,
+    "movement":69,
+    "speed":0.65,
+    "mix":100,
+    "wander":2,
+    "wanderSpeed":0.18,
+    "overlap":50,
+    "scatter":0,
+    "gain":0,
+    "groups":[
+     {
+      "count":32,
+      "interval":0,
+      "level":100
+     },
+     {
+      "count":0,
+      "interval":10,
+      "level":40
+     },
+     {
+      "count":0,
+      "interval":17,
+      "level":25
+     },
+     {
+      "count":0,
+      "interval":-17,
+      "level":50
+     }
+    ]
+   },
+   "fxOpen":false,
+   "inputRing":1,
+   "visual":{
+    "form":"Hybrid",
+    "effect":"None",
+    "height":100,
+    "scale":100,
+    "density":56,
+    "grain":100,
+    "spin":14,
+    "react":36,
+    "yaw":25,
+    "pitch":19
+   },
+   "id":"WAV-09",
+   "x":1116.855564810223,
+   "y":2.473335395354489,
+   "w":355.5615234375,
+   "h":409.407958984375,
+   "muted":false,
+   "gain":100,
+   "speed":1,
+   "ratio":"1:1",
+   "driftSpeed":0.1,
+   "driftAmplitude":0,
+   "expanded":false,
+   "state":{
+    "panX":0,
+    "panY":0,
+    "yaw":-45.33257812499971,
+    "pitch":-2.5562500000000026,
+    "zoom":1.09,
+    "projection":"persp",
+    "params":{
+     "a":63,
+     "b":62,
+     "speed":100
+    },
+    "playing":true
+   },
+   "chaoticPreset":"intermittence",
+   "chaoticSeed":525430949,
+   "source":1
+  }
+ ]
+}
+return { openingComposition };
+
+})();
+
 // src/audio/master.js
 const module_src_audio_master_js=(()=>{
 const masterDefaults={volume:80,drive:0}
@@ -4183,6 +4498,7 @@ return { initRecorder };
 
 // src/main.js
 const module_src_main_js=(()=>{
+const { openingComposition } = module_src_core_opening_js;
 const { masterControls } = module_src_ui_master_js;
 const { ensembleSettings } = module_src_audio_ensemble_js;
 const { effectsPanel } = module_src_ui_effects_js;
@@ -4697,7 +5013,22 @@ function prismDemo(){
  if(small){z=clamp(Math.min((stage.clientWidth-24)/330,(stage.clientHeight-82)/374),.1,1);x=(stage.clientWidth-330*z)/2;y=Math.max(6,(stage.clientHeight-374*z-64)/2);project()}
 }
 action($('menu'),'Three faces demo',()=>{before();prismDemo()})
-try{const stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout);if(!stored)throw 0;restore(stored)}catch{shelf();prismDemo()}
+function openRidgeAndRibbon(){
+ restore(JSON.stringify(openingComposition))
+ fit()
+}
+action($('menu'),'Ridge and Ribbon',()=>{
+ before();sound=false;transport();openRidgeAndRibbon()
+})
+function openCanvas(){
+ let stored
+ try{stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout)}catch{}
+ if(stored!=null){
+  try{restore(stored);return}catch{}
+ }
+ openRidgeAndRibbon()
+}
+openCanvas()
 
 initRecorder({
   $,stage,pal,

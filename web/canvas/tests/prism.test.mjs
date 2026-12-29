@@ -161,9 +161,40 @@ async function controllerFixture(){
  const byText=(root,text)=>find(root,n=>n.tagName==='BUTTON'&&n.textContent===text)
  return {script,find,byText}
 }
-test('standalone controller initializes the three-face demo and opens Stage',async()=>{
+function startupState(script){
+ let result
+ Function('inspectStart',script.replace('\nopenCanvas()\n','\nopenCanvas()\ninspectStart(snapshot(),sound)\n'))((json,sound)=>{result={data:JSON.parse(json),sound}})
+ return result
+}
+test('first launch loads Ridge and Ribbon with both routes, saved FX and sound off',async()=>{
+ const {openingComposition}=await import('../src/core/opening.js')
+ for(const width of [390,1320]){
+  const {script}=await controllerFixture()
+  globalThis.innerWidth=width
+  doc.getElementById('stage').clientWidth=width
+  const result=startupState(script)
+  assert.equal(result.sound,false)
+  assert.deepEqual(result.data.master,{volume:98,drive:0})
+  assert.deepEqual(result.data.units,openingComposition.units)
+  assert.deepEqual(result.data.units.map(u=>[u.id,u.source,u.inputRing]),[['SPC-01',1,0],['SEQ-03',undefined,undefined],['WAV-09',1,1]])
+  assert.equal(result.data.units[1].state.params.bpm,40)
+  assert.equal(result.data.units[0].material,'cello')
+  assert.equal(result.data.units[2].chaoticPreset,'intermittence')
+ }
+})
+test('returning visitors keep even a deliberately empty composition and their master settings',async()=>{
+ const saved={version:1,master:{volume:35,drive:5},paper:false,x:6,y:20,z:1,units:[]}
+ for(const prefix of ['sf.canvas.prism.','sf.canvas.3']){
+  const {script}=await controllerFixture()
+  localStorage.getItem=k=>k.startsWith(prefix)?JSON.stringify(saved):null
+  const data=startupState(script).data
+  assert.deepEqual(data,saved)
+ }
+})
+test('standalone controller opens the three-face demo and Stage',async()=>{
  const {script,find,byText}=await controllerFixture()
  Function(script)()
+ byText(doc.getElementById('menu'),'Three faces demo').click()
  const cards=doc.getElementById('world').children
  assert.deepEqual(cards.map(x=>x.dataset.face),['Instrument','Visuals','Information'])
  for(const job of jobs.splice(0))job(performance.now()+100)

@@ -1,3 +1,4 @@
+import { openingComposition } from './core/opening.js';
 import { masterControls } from './ui/master.js';
 import { ensembleSettings } from './audio/ensemble.js';
 import { effectsPanel } from './ui/effects.js';
@@ -512,7 +513,22 @@ function prismDemo(){
  if(small){z=clamp(Math.min((stage.clientWidth-24)/330,(stage.clientHeight-82)/374),.1,1);x=(stage.clientWidth-330*z)/2;y=Math.max(6,(stage.clientHeight-374*z-64)/2);project()}
 }
 action($('menu'),'Three faces demo',()=>{before();prismDemo()})
-try{const stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout);if(!stored)throw 0;restore(stored)}catch{shelf();prismDemo()}
+function openRidgeAndRibbon(){
+ restore(JSON.stringify(openingComposition))
+ fit()
+}
+action($('menu'),'Ridge and Ribbon',()=>{
+ before();sound=false;transport();openRidgeAndRibbon()
+})
+function openCanvas(){
+ let stored
+ try{stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout)}catch{}
+ if(stored!=null){
+  try{restore(stored);return}catch{}
+ }
+ openRidgeAndRibbon()
+}
+openCanvas()
 
 initRecorder({
   $,stage,pal,
