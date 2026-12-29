@@ -73,6 +73,12 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 .bar svg{width:19px;height:19px}
 .bar span,.meta,.credit,.caption{font-size:10px;letter-spacing:.075em;text-transform:uppercase}
 .bar .faceName{text-align:right}
+.bar.sequenceBar{grid-template-columns:32px 1fr 90px 1fr 32px;gap:1px}
+.sequenceBar span{letter-spacing:0;font-size:9px}
+.sequenceTransport{display:flex}
+.sequenceTransport button{padding:0;min-width:0;flex:1}
+.sequenceTransport .on{color:var(--a)}
+.sequenceTransport svg{width:17px;height:17px;stroke-width:2.2}
 .bar .volume{cursor:ns-resize;touch-action:none}
 .bar .volume.on,.bar .volume[aria-pressed=true],.bar button:active,.meta span,.caption,.openStage{color:var(--a)}
 .bubble{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);top:100%;width:44px;background:var(--panel);border:1px solid var(--edge);text-align:center;padding:8px 0 11px;color:var(--a);box-shadow:0 5px 16px #0002}
@@ -251,7 +257,8 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
-<p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any of the 74 instruments. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
+<p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
+<p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any sound generator. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
 <p><b>Density.</b> Layer up to 64 voices with independent tuning groups, timing, stereo spread and movement. Density and Delay have separate tabs and switches. Both effects save with each instrument.</p>
 <p><b>Euclidean Rings.</b> Set playback speed, transpose, drift speed and drift amount separately for A, B and C. Each ring sends its pitch changes to the instrument it plays.</p>
 <p><b>Change log.</b> Open the release history beside About without leaving your patch.</p></section>
@@ -270,7 +277,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="engineGuide" aria-label="Sound engine guide"></dialog>
 <dialog id="guide"><button id="close">×</button><h2>Canvas / Prism</h2>
 <p>The left corner opens Visuals and the right corner opens Information. Tap the wave in the same corner to return to the instrument. More unfolds any information that does not fit. The top strip moves the element. On the speaker, tap to mute, drag vertically to mix or double-tap to reset to 40%.</p>
-<p>Open Information → Connect. Euclidean Rings gates the volume with voice A. Phase Loom modulates it continuously. Muting the source keeps its control signal running.</p>
+<p>Open Information → Connect. Choose a Euclidean ring or a Multiple Playheads lane to sequence an instrument. Use the sequencer header to restart, pause, play or stop. Phase Loom modulates level continuously.</p>
 <p>Orbit the Visuals preview, choose a form and effect, then open Stage to see the composition. React maps the incoming control signal or the element’s audio meter to height. Rec captures Canvas only.</p>
 <p>Drag a study down from the strip, or tap to place it. Use the arrows to browse all 74. Drag empty space to pan. Pinch or scroll to zoom.</p>
 <p>Move a study by its header. Drag the drawing to orbit, or pinch it to change its camera. Resize at the bottom right. Use Controls beneath each drawing to unfold its parameters. Several can stay open at once.</p>

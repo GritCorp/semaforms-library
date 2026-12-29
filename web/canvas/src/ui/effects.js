@@ -104,7 +104,7 @@ function delayPanel(u,{el,action,slider,before,persist,activity,arrange,showDeta
   previousTempo=tempo;dirty=false;lastColor=pal()
   fields.bpm.parentElement.hidden=!p.sync||!!tempo
   const ms=delayTime(p,tempo)
-  const source=tempo?(u.input?.id==='SEQ-03'?'Ring '+'ABC'[u.inputRing]:'Rings')+' · '+Number(tempo.toFixed(2))+' BPM':''
+  const source=tempo?((u.input?.id==='SEQ-02'?'Lane ':'Ring ')+'ABC'[u.inputRing])+' · '+Number(tempo.toFixed(2))+' BPM':''
   status.textContent=!p.enabled?'Bypassed':!p.mix?'Dry':source||p.mode
   time.textContent=Math.round(ms)+' ms'+(p.sync&&ms===8000?' · limit':'')
   const c=view.getContext('2d'),colors=pal()

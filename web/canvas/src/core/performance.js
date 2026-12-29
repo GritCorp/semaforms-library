@@ -37,7 +37,9 @@ function ringLevel(v,position,bpm){
  }
  return 0
 }
+function isSequencer(id){return id==='SEQ-02'||id==='SEQ-03'}
 function inputLevel(u){
+ if(isSequencer(u.input.id)&&(!u.input.host.ringLevels||u.input.transportState&&u.input.transportState!=='playing'))return 0
  const host=u.input.host
  return host.ringLevels?.[u.inputRing??0]??host.cv??1
 }
@@ -46,4 +48,4 @@ function controlSignal(id,p,t,ring=0){
  if(id==='WAV-01')return .5+.5*Math.sin(1.6*t+p.a/100*Math.PI*2)
  return 1
 }
-export { performanceSettings, controlSignal, bounds, choices, ringSettings, inputLevel };
+export { isSequencer, performanceSettings, controlSignal, bounds, choices, ringSettings, inputLevel };

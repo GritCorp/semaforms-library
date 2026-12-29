@@ -73,6 +73,12 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 .bar svg{width:19px;height:19px}
 .bar span,.meta,.credit,.caption{font-size:10px;letter-spacing:.075em;text-transform:uppercase}
 .bar .faceName{text-align:right}
+.bar.sequenceBar{grid-template-columns:32px 1fr 90px 1fr 32px;gap:1px}
+.sequenceBar span{letter-spacing:0;font-size:9px}
+.sequenceTransport{display:flex}
+.sequenceTransport button{padding:0;min-width:0;flex:1}
+.sequenceTransport .on{color:var(--a)}
+.sequenceTransport svg{width:17px;height:17px;stroke-width:2.2}
 .bar .volume{cursor:ns-resize;touch-action:none}
 .bar .volume.on,.bar .volume[aria-pressed=true],.bar button:active,.meta span,.caption,.openStage{color:var(--a)}
 .bubble{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);top:100%;width:44px;background:var(--panel);border:1px solid var(--edge);text-align:center;padding:8px 0 11px;color:var(--a);box-shadow:0 5px 16px #0002}
@@ -251,7 +257,8 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
-<p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any of the 74 instruments. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
+<p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
+<p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any sound generator. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
 <p><b>Density.</b> Layer up to 64 voices with independent tuning groups, timing, stereo spread and movement. Density and Delay have separate tabs and switches. Both effects save with each instrument.</p>
 <p><b>Euclidean Rings.</b> Set playback speed, transpose, drift speed and drift amount separately for A, B and C. Each ring sends its pitch changes to the instrument it plays.</p>
 <p><b>Change log.</b> Open the release history beside About without leaving your patch.</p></section>
@@ -270,7 +277,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="engineGuide" aria-label="Sound engine guide"></dialog>
 <dialog id="guide"><button id="close">×</button><h2>Canvas / Prism</h2>
 <p>The left corner opens Visuals and the right corner opens Information. Tap the wave in the same corner to return to the instrument. More unfolds any information that does not fit. The top strip moves the element. On the speaker, tap to mute, drag vertically to mix or double-tap to reset to 40%.</p>
-<p>Open Information → Connect. Euclidean Rings gates the volume with voice A. Phase Loom modulates it continuously. Muting the source keeps its control signal running.</p>
+<p>Open Information → Connect. Choose a Euclidean ring or a Multiple Playheads lane to sequence an instrument. Use the sequencer header to restart, pause, play or stop. Phase Loom modulates level continuously.</p>
 <p>Orbit the Visuals preview, choose a form and effect, then open Stage to see the composition. React maps the incoming control signal or the element’s audio meter to height. Rec captures Canvas only.</p>
 <p>Drag a study down from the strip, or tap to place it. Use the arrows to browse all 74. Drag empty space to pan. Pinch or scroll to zoom.</p>
 <p>Move a study by its header. Drag the drawing to orbit, or pinch it to change its camera. Resize at the bottom right. Use Controls beneath each drawing to unfold its parameters. Several can stay open at once.</p>
@@ -279,7 +286,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: d7d72ecad907463aa19851ab6d577783b0382fb016d42d911d4bde7d9b228448
+// Canvas build SHA-256: 2e4b38aba58ac50a86dc353907d64c3dc5b4eba5233046528b49f158f72362f6
 // src/audio/ensemble-dsp.js
 const module_src_audio_ensemble_dsp_js=(()=>{
 // Self-contained so the inline worklet and buffered fallback run identical code.
@@ -1017,7 +1024,7 @@ function delayPanel(u,{el,action,slider,before,persist,activity,arrange,showDeta
   previousTempo=tempo;dirty=false;lastColor=pal()
   fields.bpm.parentElement.hidden=!p.sync||!!tempo
   const ms=delayTime(p,tempo)
-  const source=tempo?(u.input?.id==='SEQ-03'?'Ring '+'ABC'[u.inputRing]:'Rings')+' · '+Number(tempo.toFixed(2))+' BPM':''
+  const source=tempo?((u.input?.id==='SEQ-02'?'Lane ':'Ring ')+'ABC'[u.inputRing])+' · '+Number(tempo.toFixed(2))+' BPM':''
   status.textContent=!p.enabled?'Bypassed':!p.mix?'Dry':source||p.mode
   time.textContent=Math.round(ms)+' ms'+(p.sync&&ms===8000?' · limit':'')
   const c=view.getContext('2d'),colors=pal()
@@ -1120,7 +1127,9 @@ function ringLevel(v,position,bpm){
  }
  return 0
 }
+function isSequencer(id){return id==='SEQ-02'||id==='SEQ-03'}
 function inputLevel(u){
+ if(isSequencer(u.input.id)&&(!u.input.host.ringLevels||u.input.transportState&&u.input.transportState!=='playing'))return 0
  const host=u.input.host
  return host.ringLevels?.[u.inputRing??0]??host.cv??1
 }
@@ -1129,7 +1138,7 @@ function controlSignal(id,p,t,ring=0){
  if(id==='WAV-01')return .5+.5*Math.sin(1.6*t+p.a/100*Math.PI*2)
  return 1
 }
-return { performanceSettings, controlSignal, bounds, choices, ringSettings, inputLevel };
+return { isSequencer, performanceSettings, controlSignal, bounds, choices, ringSettings, inputLevel };
 
 })();
 
@@ -1137,7 +1146,7 @@ return { performanceSettings, controlSignal, bounds, choices, ringSettings, inpu
 const module_src_ui_source_lines_js=(()=>{
 // Generated by build.mjs from the three element modules.
 const sourceLines={"WAV-01":13,"WAV-02":14,"WAV-03":15,"WAV-04":16,"WAV-05":17,"WAV-06":18,"WAV-07":19,"WAV-08":20,"WAV-09":21,"WAV-10":22,"FRQ-01":23,"FRQ-02":24,"FRQ-03":25,"FRQ-04":26,"FRQ-05":27,"FRQ-06":28,"FRQ-07":29,"FRQ-08":30,"FRQ-09":31,"FRQ-10":32,"CLK-01":33,"CLK-02":34,"CLK-03":35,"CLK-04":36,"CLK-05":37,"CLK-06":38,"CLK-07":39,"CLK-08":40,"CLK-09":41,"CLK-10":42,"MEC-01":43,"MEC-02":44,"MEC-03":45,"MEC-04":46,"MEC-05":47,"MEC-06":48,"MEC-07":49,"MEC-08":50,"MEC-09":51,"MEC-10":52,"FLD-01":53,"FLD-02":54,"FLD-03":55,"FLD-04":56,"FLD-05":57,"FLD-06":58,"FLD-07":59,"FLD-08":60,"FLD-09":61,"FLD-10":62,"SIG-04":15,"SIG-10":16,"SPC-01":17,"SPC-09":18,"SEQ-02":19,"SEQ-03":20,"SK-01":23,"SK-02":24,"SK-03":25,"SK-04":26,"SK-05":27,"SK-06":28,"SK-07":29,"SK-08":30,"PHY-01":13,"PHY-02":14,"PHY-03":15,"PHY-04":16,"PHY-05":17,"PHY-06":18,"PHY-07":19,"PRT-01":20,"PRT-02":21,"PRT-03":22};
-const sourceRevisions={"series":"f5858f6","space":"d6a9d7a","matter":"9193392"};
+const sourceRevisions={"series":"f5858f6","space":"73b02e0","matter":"9193392"};
 return { sourceLines, sourceRevisions };
 
 })();
@@ -1291,7 +1300,7 @@ return { orbit, drawScene, stageView };
 // src/ui/faces.js
 const module_src_ui_faces_js=(()=>{
 const { sourceLines, sourceRevisions } = module_src_ui_source_lines_js;
-const { performanceSettings, bounds, choices, inputLevel } = module_src_core_performance_js;
+const { isSequencer, performanceSettings, bounds, choices, inputLevel } = module_src_core_performance_js;
 const { orbit, drawScene } = module_src_ui_scene_js;
 
 const names=['Instrument','Information','Visuals']
@@ -1311,6 +1320,34 @@ function link(p,title,url){
  const a=make(p,'a','',title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
 }
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+function sequenceTransport(u,bar,{before,persist,update}){
+ bar.classList.add('sequenceBar')
+ const row=make(bar,'div','sequenceTransport')
+ row.setAttribute('role','group')
+ row.setAttribute('aria-label',u.name+' transport')
+ function run(state,rewind){
+  before()
+  if(rewind)u.api.rewind()
+  u.transportState=state
+  update(u);persist()
+ }
+ const start=button(row,'',()=>run('playing',true))
+ const play=button(row,'',()=>run(u.transportState==='playing'?'paused':'playing',false))
+ const stop=button(row,'',()=>run('stopped',true))
+ function draw(b,label,path,active){
+  b.title=label+' · '+u.name
+  b.setAttribute('aria-label',b.title)
+  b.innerHTML=svg(path)
+  b.classList.toggle('on',active)
+ }
+ u.syncTransport=running=>{
+  const live=u.transportState==='playing'
+  draw(start,'Start from beginning','M5 5v14M19 5 9 12l10 7Z',false)
+  draw(play,live?'Pause':'Play',live?'M8 5v14M16 5v14':'M6 4l13 8-13 8Z',live&&running)
+  draw(stop,'Stop','M5 5h14v14H5Z',u.transportState==='stopped')
+  if(!running)play.title+=' · Canvas paused'
+ }
+}
 function speaker(u,bar,{before,persist,update}){
  const b=u.speaker=button(bar,'',null,'volume')
  const bubble=make(bar,'div','bubble'),read=make(bubble,'span'),track=make(bubble,'div','track')
@@ -1446,7 +1483,8 @@ function info(u,page,ctx){
   split=null;body.replaceChildren();extra.replaceChildren();body.scrollTop=0
   if(tab==='Manual'){
    const links=make(body,'div','sources')
-   button(links,engine+' ↗',()=>ctx.engineGuide(u,engine),'engineLink')
+   if(isSequencer(id))make(links,'span','','Sequencer')
+   else button(links,engine+' ↗',()=>ctx.engineGuide(u,engine),'engineLink')
    link(links,'GitHub',repo+group+'.js#L'+sourceLines[id]).setAttribute('aria-label','GitHub source for '+name+' (opens in a new tab)')
    make(body,'p','',get('description')||desc)
    make(body,'div','caption','Axes')
@@ -1454,7 +1492,8 @@ function info(u,page,ctx){
    make(body,'div','caption','Play')
    const primary=[...u.quick.querySelectorAll('input')].map(e=>e.getAttribute('aria-label'))
    make(body,'p','','Drag the drawing to orbit. Pinch or scroll to zoom. Adjust '+primary.join(' and ')+' below the drawing. Open Controls for tuning and drift.')
-   make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
+   if(isSequencer(id))make(body,'p','','Choose a destination in Connect. Start plays from the beginning. Pause holds your place and Stop rewinds. Turn on Canvas sound to hear the destination.')
+   else make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
    make(body,'div','credit','GRITCORP + SEMAFORMS · Build r1.1')
   }else if(tab==='Related'){
    make(body,'div','caption',family+' / add to Canvas')
@@ -1464,42 +1503,43 @@ function info(u,page,ctx){
     make(row,'span','','+')
    }
   }else{
-   make(body,'div','caption','Input / level, ring pitch + visual height')
-   function ringRow(target,source,title){
+   if(!isSequencer(id))make(body,'div','caption','Input / level, pitch + visual height')
+   function ringRow(target,source,title,type=source.id){
     const row=make(body,'div','relation ringRoute')
     make(row,'div','',title)
-    for(const [i,name] of ['A','B','C'].entries()){
+    const lanes=type==='SEQ-02'
+    for(const [i,name] of (lanes?['A','B']:['A','B','C']).entries()){
      const on=!!source&&target.input===source&&(target.inputRing??0)===i
-     const b=button(row,name,()=>connect(target,on?null:'SEQ-03',source,i))
+     const b=button(row,name,()=>connect(target,on?null:type,source,i))
      b.setAttribute('aria-pressed',String(on))
-     b.title=(on?'Disconnect ':source?'Connect ':'Add & connect ')+'ring '+name+' · '+title
+     b.title=(on?'Disconnect ':source?'Connect ':'Add & connect ')+(lanes?'lane ':'ring ')+name+' · '+title
      b.setAttribute('aria-label',b.title)
     }
    }
    const incoming=u.input
-   if(incoming&&incoming.id!=='SEQ-03'){
+   if(incoming&&!isSequencer(incoming.id)){
     const row=button(body,'← '+incoming.name,()=>connect(u,null),'relation')
     make(row,'span','','Disconnect')
    }
-   if(id!=='SEQ-03'){
-    const drivers=all().filter(v=>v.id==='SEQ-03')
-    if(!drivers.length)ringRow(u,null,'+ Euclidean Rings')
+   if(!isSequencer(id))for(const type of ['SEQ-03','SEQ-02']){
+    const drivers=all().filter(v=>v.id===type)
+    if(!drivers.length)ringRow(u,null,'+ '+catalog.get(type)[3],type)
     for(const v of drivers)ringRow(u,v,'← '+(drivers.length>1?v.box.querySelector('.num').textContent+' ':'')+v.name)
    }
-   if(id!=='WAV-01'&&incoming?.id!=='WAV-01'){
+   if(!isSequencer(id)&&id!=='WAV-01'&&incoming?.id!=='WAV-01'){
     const row=button(body,'← '+catalog.get('WAV-01')[3],()=>connect(u,'WAV-01'),'relation')
     make(row,'span','',all().some(v=>v.id==='WAV-01')?'Connect':'Add & connect')
    }
-   if(['SEQ-03','WAV-01'].includes(id)){
+   if(isSequencer(id)||id==='WAV-01'){
     make(body,'div','caption','Output / choose a destination')
-    for(const t of all().filter(t=>t!==u)){
+    for(const t of all().filter(t=>t!==u&&!isSequencer(t.id))){
      const title='→ '+t.box.querySelector('.num').textContent+' '+t.name
-     if(id==='SEQ-03'){ringRow(t,u,title);continue}
+     if(isSequencer(id)){ringRow(t,u,title);continue}
      const row=button(body,title,()=>connect(t,t.input===u?null:id,u),'relation')
      make(row,'span','',t.input===u?'Disconnect':'Connect')
     }
    }
-   make(body,'p','','One input per element. A, B and C each send their own envelope, transpose and drift. Ring tuning combines with the destination tuning. Select it again to disconnect. A muted source still sends its signal. Change React on the Visuals face to set the height response.')
+   make(body,'p','','Choose a ring or lane to send level and pitch to an instrument. Select it again to disconnect. Each instrument accepts one input. Pause or stop the sequencer to close its gates.')
   }
   measure()
  }
@@ -1561,7 +1601,8 @@ function mountFaces(u,bar,front,ctx){
  const destination=side=>u.face===side?0:side
  const left=button(bar,'',()=>turnTo(destination(2)))
  make(bar,'span','faceID',u.id)
- speaker(u,bar,ctx)
+ if(isSequencer(u.id))sequenceTransport(u,bar,ctx)
+ else speaker(u,bar,ctx)
  const title=make(bar,'span','faceName'),right=button(bar,'',()=>turnTo(destination(1)))
  const bay=make(box,'div','bay'),prism=make(bay,'div','prism')
  prism.append(front)
@@ -1579,6 +1620,7 @@ function mountFaces(u,bar,front,ctx){
  visuals(u,panels[2],ctx)
  u.capture=on=>{u.host.geometry=on?[]:null}
  u.applyGain=()=>{
+  if(isSequencer(u.id))return
   const gain=u.input?Math.round(u.gain*inputLevel(u)):u.gain
   if(u.lastGain!==gain){u.lastGain=gain;u.api.volume(gain)}
  }
@@ -1593,7 +1635,7 @@ function mountFaces(u,bar,front,ctx){
    b.innerHTML=svg(symbols[index]);b.title=names[index]
    b.setAttribute('aria-label',names[index]+' for '+u.name)
   }
-  title.textContent=names[i]
+  title.textContent=i===0&&isSequencer(u.id)?'Sequencer':names[i]
   prism.style.transform='translateZ(calc(-1 * var(--depth))) rotateY('+angle+'deg)'
   u.capture(i===2)
   u.panel.hidden=i!==0||!u.expanded
@@ -2108,7 +2150,7 @@ const { createSpectralVoice, spectralAssignments } = module_src_audio_spectral_j
 const { createChaoticVoice, chaoticAssignments } = module_src_audio_chaotic_js;
 const { sharedAudio, getMaster } = module_src_audio_master_js;
 const { advancePitch } = module_src_core_tuning_js;
-const { sweepOct, partial, headPhase, ringStep, isHit } = module_src_elements_signal_math_js;
+const { sweepOct, partial } = module_src_elements_signal_math_js;
 
 const TAU=Math.PI*2, mod=(x,n)=>((x%n)+n)%n, mag=a=>Math.hypot(...a);
 // Shared, per-element sound engine. Each instance owns its DSP voices and state.
@@ -2225,7 +2267,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
  CLK:'gear skin tick wire sand gate bell wood bit tape',
  MEC:'wood spring brass bell wire wood air orbit crack compass',
  FLD:'glass dust rain orbit bass organ air mist reed sand',
- SIG:'- - - tape - - - - - organ',SPC:'prism - - - - - - - glass',SEQ:'- gate drum',
+ SIG:'- - - tape - - - - - organ',SPC:'prism - - - - - - - glass',
  SK:'vowel dust prism tape drum beat bell fold',
  PHY:'bass plate spring rain reed sand crack',PRT:'flock orbit mist'};
  const names={reed:'Reed harmonics',pulse:'Hollow pulses',air:'Breath resonators',fold:'Folded harmonics',bit:'Quantised steps',orbit:'Orbital FM',spark:'Electrical arcs',wire:'Plucked wire',beat:'Beating partials',skin:'Drum skin',prism:'Stretched spectrum',vowel:'Vocal formants',organ:'Octave pipes',glass:'Glass harmonics',brass:'Brass swarm',bell:'Inharmonic bells',mist:'Slow noise grains',gear:'Mechanical ratchet',tick:'Relay clicks',sand:'Sand grains',gate:'Gated reeds',wood:'Wood blocks',tape:'Tape echoes',spring:'Spring strings',crack:'Fractured metal',compass:'Rotating chimes',dust:'Dust grains',rain:'Droplets',bass:'Subharmonic gravity',drum:'Kick · snare · hats',plate:'Steel plates',flock:'Pitched grains'};
@@ -2299,7 +2341,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    const study=current(),id=study.id,p=study.p,key=id.split('-')[0],n=Number(id.split('-')[1])-1;
    if(lastId!==id){
     prev={};lastTime=-1;
-    info.textContent=({WAV:'Wave shape and movement control the partials.',FRQ:'Band levels shape the balance of harmonics.',CLK:'Events follow the moving clock.',MEC:'Velocity and displacement excite resonances.',FLD:'The particle cloud shapes the filtered noise.',PRT:'Particle velocity and spread shape the sound.',SEQ:'The active steps trigger notes.',SIG:'The signal drives a low oscillator.',SPC:'Listen to the changing partial frequencies.',PHY:'Motion and contact drive the resonators.',SK:'The shape controls the harmonics.'})[key]
+    info.textContent=({WAV:'Wave shape and movement control the partials.',FRQ:'Band levels shape the balance of harmonics.',CLK:'Events follow the moving clock.',MEC:'Velocity and displacement excite resonances.',FLD:'The particle cloud shapes the filtered noise.',PRT:'Particle velocity and spread shape the sound.',SIG:'The signal drives a low oscillator.',SPC:'Listen to the changing partial frequencies.',PHY:'Motion and contact drive the resonators.',SK:'The shape controls the harmonics.'})[key]
    }
    if(!enabled||!ctx||stopped)return;
    if(lastId!==id){patch(key,n);lastId=id;info.textContent=names[mode]+' · '+info.textContent}
@@ -2340,17 +2382,6 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    }else if(key==='SPC'){
     if(n===0)chord(55*2**sweepOct(p,t),.22,p.harm,p.width);
     else for(let i=1;i<=6;i++){let h=partial(p,i,t);tone(i-1,h.f,h.amp*(i==p.selected?.21:.07),(i-3.5)/4)}
-   }else if(key==='SEQ'){
-    if(n===1)for(const [i,k] of ['A','B'].entries()){
-      const ph=headPhase(p,k,t),j=floor(ph),active=p['pat'+k][j]&&ph-j<p.duration;
-      tone(i,pitch(steps[(j*3+2*i)%7]+i*12),active?.18:0,i?.52:-.52,'triangle')
-    }else{
-     p.voices.forEach((v,i)=>{
-      const step=floor(ringStep(p,t,i))
-      if(changed('ring'+i,step)&&isHit(mod(step,v.steps),v.steps,v.hits,v.rotation))
-       strike([57,228,1210][i],[.43,.25,.13][i],[.38,.19,.085][i],(i-1)*.52,[2.8,1.18,1.03][i],host.ringPitches?.[i]??1)
-     })
-    }
    }else if(key==='WAV'){
     const q=t*1.6;
     if(n===0||n===2||n===8){
@@ -2491,7 +2522,7 @@ return { createSound };
 // src/elements/space.js
 const module_src_elements_space_js=(()=>{
 const { ringPitch } = module_src_core_tuning_js;
-const { controlSignal, ringSettings } = module_src_core_performance_js;
+const { isSequencer, controlSignal, ringSettings } = module_src_core_performance_js;
 const { createSound } = module_src_audio_engine_js;
 const { sweepOct, partial, headPhase, masterBeat, clockStep, setRingSpeed, resetRingPhase, ringStep, isHit } = module_src_elements_signal_math_js;
 
@@ -2751,12 +2782,20 @@ function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=M
  if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];
  if(host.geometry)host.geometry.length=0
  host.motionTime=shown
- if(idx===5){
+ if(idx===4){
+  const p=current().p
+  const phases=['A','B'].map(k=>headPhase(p,k,shown))
+  host.ringTempos=['A','B'].map(k=>p.bpm*p['speed'+k]*rate)
+  host.ringLevels=phases.map((ph,i)=>Number(playing&&!!p['pat'+'AB'[i]][Math.floor(ph)]&&ph%1<p.duration))
+  const transpose=ringPitch({ratio:host.sequenceRatio,driftSpeed:host.driftSpeed,driftAmplitude:host.driftAmplitude},pitchClocks[0],shown)
+  host.ringPitches=phases.map((ph,i)=>transpose*2**(([0,2,3,7,9,10,14][(Math.floor(ph)*3+2*i)%7]+12*i)/12))
+  host.cv=host.ringLevels[0]
+ }else if(idx===5){
   const pattern=current().p
   host.ringTempos=pattern.voices.map(v=>pattern.bpm*(v.speed??1))
   host.tempo=pattern.bpm
   host.ringPitches=current().p.voices.map((v,i)=>ringPitch(v,pitchClocks[i],shown))
-  host.ringLevels=current().p.voices.map((_,i)=>controlSignal('SEQ-03',current().p,shown,i))
+  host.ringLevels=current().p.voices.map((_,i)=>playing?controlSignal('SEQ-03',current().p,shown,i):0)
   host.cv=host.ringLevels[0]
  }else host.cv=controlSignal(current().id,current().p,shown)
  setupProjection();renderers[idx](current().p,shown);drawAll();audioEngine?.update();host.onFrame?.();if(idx===4)renderSteps();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
@@ -2764,7 +2803,7 @@ function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=M
 }
 
 const query=params,mini=query.has('mini'),embedded=true;
-const audioEngine=query.has('thumb')?null:createSound({
+const audioEngine=query.has('thumb')||isSequencer(query.get('id'))?null:createSound({
   $,host,camera,current,
   transport:{
     get playing(){return playing},
@@ -2795,7 +2834,24 @@ host.instrument={
  
  paint(p){for(const [k,v] of Object.entries({ground:p.paper,ink:p.ink,muted:p.mid,dim:p.mid,rule:p.hair,panel:p.soft,active:p.blue,head:p.red,focus:p.red}))root.style.setProperty('--'+k,v);readTheme()},
  show(v){if(v===visibleNow)return;visibleNow=v;if(v){last=performance.now();if(!query.has('thumb'))requestAnimationFrame(tick)}},
- play(v){playing=v;syncTransport()},
+ play(v){
+  if(v&&!playing)last=performance.now()
+  playing=v
+  if(!v&&isSequencer(current().id)){host.ringLevels?.fill(0);host.cv=0}
+  syncTransport()
+ },
+ rewind(){
+  $('restart').onclick()
+  pitchClocks=[{},{},{}]
+  host.motionTime=0;host.ringLevels?.fill(0);host.cv=0
+  last=performance.now()
+ },
+ toggleBeat(i){
+  const p=current().p,pat=p['pat'+p.edit]
+  pat[i]=pat[i]?0:1
+  renderSteps()
+  return !!pat[i]
+ },
  ringSpeed(speed){setRingSpeed(current().p,time,+current().p.voice,speed)},
  ring(){
   const p=current().p,i=Number(p.voice)
@@ -3405,7 +3461,7 @@ return { mountSeries };
 // src/core/composition.js
 const module_src_core_composition_js=(()=>{
 
-function record(u){let {id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude}=u;return {delay:u.delay?{...u.delay}:undefined,fxTab:u.fxTab,ensemble:u.ensemble?structuredClone(u.ensemble):undefined,fxOpen:u.ensemble?!!u.fxOpen:undefined,inputRing:u.input?.id==='SEQ-03'?u.inputRing??0:undefined,visual:u.visual?{...u.visual}:undefined,id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude,expanded:u.expanded,state:u.api.state(),material:u.material,freezeWindow:u.freezeWindow,chaoticPreset:u.chaoticPreset,chaoticSeed:u.chaoticSeed}}
+function record(u){let {id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude}=u;return {transportState:u.transportState,delay:u.delay?{...u.delay}:undefined,fxTab:u.fxTab,ensemble:u.ensemble?structuredClone(u.ensemble):undefined,fxOpen:u.ensemble?!!u.fxOpen:undefined,inputRing:['SEQ-02','SEQ-03'].includes(u.input?.id)?u.inputRing??0:undefined,visual:u.visual?{...u.visual}:undefined,id,x,y,w,h,muted,gain,speed,ratio,driftSpeed,driftAmplitude,expanded:u.expanded,state:u.api.state(),material:u.material,freezeWindow:u.freezeWindow,chaoticPreset:u.chaoticPreset,chaoticSeed:u.chaoticSeed}}
 function serializeComposition({paper,x,y,z,units}){return JSON.stringify({version:1,paper,x,y,z,units:units.map(u=>({...record(u),source:u.input?units.indexOf(u.input):undefined}))})}
 function parseComposition(data,catalog){
  const a=JSON.parse(data)
@@ -3839,7 +3895,7 @@ const module_src_main_js=(()=>{
 const { ensembleSettings } = module_src_audio_ensemble_js;
 const { effectsPanel } = module_src_ui_effects_js;
 const { delaySettings } = module_src_audio_delay_js;
-const { ringSettings } = module_src_core_performance_js;
+const { isSequencer, ringSettings } = module_src_core_performance_js;
 const { isHit } = module_src_elements_signal_math_js;
 const { mountFaces } = module_src_ui_faces_js;
 const { stageView } = module_src_ui_scene_js;
@@ -3943,6 +3999,14 @@ function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!histor
 function choose(u){focus=u;units.forEach(v=>{v.box.classList.toggle('selected',u===v);v.box.style.zIndex=u===v?1:0})}
 function position(u){Object.assign(u.box.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px'});u.box.style.setProperty('--height',u.h+'px');u.box.style.setProperty('--depth',(u.w-2)/Math.sqrt(12)+'px')}
 function update(u){
+ if(isSequencer(u.id)){
+  u.host.sequenceRatio=u.ratio
+  u.api.rate(u.speed)
+  u.api.play(running&&u.transportState==='playing')
+  u.syncTransport(running)
+  for(const target of units)if(target.input===u)target.applyGain()
+  return
+ }
  if(!running||!sound||u.muted)u.host.lastPitchTime=null
  u.host.spectralSpeed=u.speed;u.host.chaoticSpeed=u.speed;u.host.pitchRatio=jiIntervals.find(q=>q.label===u.ratio).mult;u.applyGain();u.api.rate(u.speed);u.api.sound(sound&&!u.muted);u.api.play(running)
  u.syncVolume(sound)
@@ -3968,7 +4032,7 @@ function controls(u,box,quick=false){
  const primary=inputs.filter(s=>s.type==='range').slice(0,2)
  for(const s of quick?primary:inputs.filter(s=>!primary.includes(s))){
  const name=s.labels[0].firstChild.textContent
- const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(!quick&&u.id==='SEQ-03')u.refreshSteps?.();if(u.expanded&&quick&&!u.fxOpen)inspect(u)}
+ const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(!quick&&isSequencer(u.id))u.refreshSteps?.();if(u.expanded&&quick&&!u.fxOpen)inspect(u)}
  if(s.tagName==='SELECT'){let l=el(box,'label');l.textContent=name;let field=s.cloneNode(true);l.append(field);field.value=s.value;field.onchange=()=>{before();send(field.value);inspect(u);arrange();persist()}}
  else slider(box,name,s,send)
  }
@@ -3997,7 +4061,7 @@ function showDetails(u,toggle,panel){
 function unfold(u,open){
  u.expanded=!!open
  u.toggle.setAttribute('aria-expanded',String(u.expanded&&!u.fxOpen))
- u.fxButton.setAttribute('aria-expanded',String(u.expanded&&u.fxOpen))
+ u.fxButton?.setAttribute('aria-expanded',String(u.expanded&&u.fxOpen))
  u.host.watchFX=u.expanded&&u.fxOpen&&u.fxTab==='density'
  u.host.fxVersion++
  u.panel.hidden=!u.expanded
@@ -4050,7 +4114,23 @@ function inspect(u){
  const ring=u.id==='SEQ-03'?u.api.ring():null
  const tuning=ring??u
  if(ring)ringEditor(u,settings)
+ if(u.id==='SEQ-02'){
+  const p=u.api.state().params
+  el(settings,'small','ringCaption').textContent='Lane '+p.edit+' · event onsets'
+  const grid=el(settings,'div','ringSteps')
+  u.refreshSteps=()=>{
+   grid.replaceChildren()
+   const p=u.api.state().params
+   for(let i=0;i<p['len'+p.edit];i++){
+    const b=action(grid,String(i+1),()=>{before();b.setAttribute('aria-pressed',String(u.api.toggleBeat(i)));persist()})
+    b.setAttribute('aria-label','Lane '+p.edit+' beat '+(i+1))
+    b.setAttribute('aria-pressed',String(!!p['pat'+p.edit][i]))
+   }
+  }
+  u.refreshSteps()
+ }
  for(const [k,l,min,max,step] of [['gain','Volume',0,100,1],['speed','Playback speed',.1,3,.05]]){
+ if(k==='gain'&&isSequencer(u.id))continue
  if(ring&&k==='speed'){
   el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · playback and pitch'
   slider(settings,l,{min,max,step,get value(){return ring.speed}},v=>u.api.ringSpeed(v))
@@ -4073,7 +4153,7 @@ function inspect(u){
   u.host.addEventListener('chaoticstatus',u.chaoticListener);
  }
  const pitch={min:-jiSpan,max:jiSpan,step:1,value:jiIntervals.findIndex(q=>q.label===tuning.ratio)-jiSpan,format:v=>jiIntervals[v+jiSpan].label}
- const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;tuning.ratio=jiIntervals[v+jiSpan].label;if(!ring)u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
+ const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;tuning.ratio=jiIntervals[v+jiSpan].label;if(u.id==='SEQ-02')u.host.sequenceRatio=tuning.ratio;if(!ring)u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
  control.parentElement.style.gridColumn='1 / -1'
  control.title='Just intonation · Double-click to reset to 1:1'
  control.ondblclick=()=>{before();control.value=0;control.oninput()}
@@ -4089,6 +4169,7 @@ function inspect(u){
  }
  const tools=el(panel,'div','line')
  for(const [id,label] of [['excite','Trigger'],['resetCam','Reset camera'],['restart','Restart']]){
+ if(id==='restart'&&isSequencer(u.id))continue
  const s=u.host.shadowRoot.getElementById(id);if(s)action(tools,label,()=>{before();s.click();if(id==='excite'&&chaoticAssignments[u.id])u.host.chaoticImpulse=(u.host.chaoticImpulse||0)+1;persist()})}
  action(tools,'Duplicate',()=>duplicate(u));action(tools,'Remove',()=>remove(u))
 }
@@ -4192,6 +4273,13 @@ function create(data){
   if(open)showDetails(u,fx?u.fxButton:u.toggle,u.panel)
   persist()
  }
+ if(isSequencer(u.id)){
+  u.transportState=['stopped','paused'].includes(data.transportState)?data.transportState:'playing'
+  u.muted=false
+  u.fxOpen=false
+  delete u.ensemble
+  delete u.delay
+ }else{
  u.ensemble=u.host.ensemble=ensembleSettings(data.ensemble)
  u.delay=u.host.delay=delaySettings(data.delay)
  u.fxTab=data.fxTab==='delay'?'delay':'density'
@@ -4203,6 +4291,7 @@ function create(data){
  fx.className='fxTab'
  fx.classList.toggle('fxActive',u.ensemble.enabled||u.delay.enabled)
  fx.setAttribute('aria-label','FX for '+u.name)
+ }
  const toggle=u.toggle=action(footer,'',()=>disclose(false))
  toggle.className='disclose'
  toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
@@ -4255,7 +4344,10 @@ function restore(data){
  reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
  a.units.forEach(({source},i)=>{
   const driver=units[source]
-  if(Number.isInteger(source)&&source!==i&&['SEQ-03','WAV-01'].includes(driver?.id))units[i].input=driver
+  if(Number.isInteger(source)&&source!==i&&!isSequencer(units[i].id)&&(isSequencer(driver?.id)||driver?.id==='WAV-01')){
+   units[i].input=driver
+   if(driver.id==='SEQ-02'&&units[i].inputRing>1)units[i].inputRing=0
+  }
  })
  relations();units.forEach(u=>u.applyGain());project()
 }

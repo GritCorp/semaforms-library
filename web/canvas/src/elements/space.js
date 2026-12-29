@@ -1,5 +1,5 @@
 import { ringPitch } from '../core/tuning.js';
-import { controlSignal, ringSettings } from '../core/performance.js';
+import { isSequencer, controlSignal, ringSettings } from '../core/performance.js';
 import { createSound } from '../audio/engine.js';
 import { sweepOct, partial, headPhase, masterBeat, clockStep, setRingSpeed, resetRingPhase, ringStep, isHit } from './signal-math.js';
 
@@ -259,12 +259,20 @@ function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=M
  if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];
  if(host.geometry)host.geometry.length=0
  host.motionTime=shown
- if(idx===5){
+ if(idx===4){
+  const p=current().p
+  const phases=['A','B'].map(k=>headPhase(p,k,shown))
+  host.ringTempos=['A','B'].map(k=>p.bpm*p['speed'+k]*rate)
+  host.ringLevels=phases.map((ph,i)=>Number(playing&&!!p['pat'+'AB'[i]][Math.floor(ph)]&&ph%1<p.duration))
+  const transpose=ringPitch({ratio:host.sequenceRatio,driftSpeed:host.driftSpeed,driftAmplitude:host.driftAmplitude},pitchClocks[0],shown)
+  host.ringPitches=phases.map((ph,i)=>transpose*2**(([0,2,3,7,9,10,14][(Math.floor(ph)*3+2*i)%7]+12*i)/12))
+  host.cv=host.ringLevels[0]
+ }else if(idx===5){
   const pattern=current().p
   host.ringTempos=pattern.voices.map(v=>pattern.bpm*(v.speed??1))
   host.tempo=pattern.bpm
   host.ringPitches=current().p.voices.map((v,i)=>ringPitch(v,pitchClocks[i],shown))
-  host.ringLevels=current().p.voices.map((_,i)=>controlSignal('SEQ-03',current().p,shown,i))
+  host.ringLevels=current().p.voices.map((_,i)=>playing?controlSignal('SEQ-03',current().p,shown,i):0)
   host.cv=host.ringLevels[0]
  }else host.cv=controlSignal(current().id,current().p,shown)
  setupProjection();renderers[idx](current().p,shown);drawAll();audioEngine?.update();host.onFrame?.();if(idx===4)renderSteps();$('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+fmt(mod(time,60),1).padStart(4,'0')}
@@ -272,7 +280,7 @@ function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=M
 }
 
 const query=params,mini=query.has('mini'),embedded=true;
-const audioEngine=query.has('thumb')?null:createSound({
+const audioEngine=query.has('thumb')||isSequencer(query.get('id'))?null:createSound({
   $,host,camera,current,
   transport:{
     get playing(){return playing},
@@ -303,7 +311,24 @@ host.instrument={
  
  paint(p){for(const [k,v] of Object.entries({ground:p.paper,ink:p.ink,muted:p.mid,dim:p.mid,rule:p.hair,panel:p.soft,active:p.blue,head:p.red,focus:p.red}))root.style.setProperty('--'+k,v);readTheme()},
  show(v){if(v===visibleNow)return;visibleNow=v;if(v){last=performance.now();if(!query.has('thumb'))requestAnimationFrame(tick)}},
- play(v){playing=v;syncTransport()},
+ play(v){
+  if(v&&!playing)last=performance.now()
+  playing=v
+  if(!v&&isSequencer(current().id)){host.ringLevels?.fill(0);host.cv=0}
+  syncTransport()
+ },
+ rewind(){
+  $('restart').onclick()
+  pitchClocks=[{},{},{}]
+  host.motionTime=0;host.ringLevels?.fill(0);host.cv=0
+  last=performance.now()
+ },
+ toggleBeat(i){
+  const p=current().p,pat=p['pat'+p.edit]
+  pat[i]=pat[i]?0:1
+  renderSteps()
+  return !!pat[i]
+ },
  ringSpeed(speed){setRingSpeed(current().p,time,+current().p.voice,speed)},
  ring(){
   const p=current().p,i=Number(p.voice)

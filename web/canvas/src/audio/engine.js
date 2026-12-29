@@ -4,7 +4,7 @@ import { createSpectralVoice, spectralAssignments } from './spectral.js';
 import { createChaoticVoice, chaoticAssignments } from './chaotic.js';
 import { sharedAudio, getMaster } from './master.js';
 import { advancePitch } from '../core/tuning.js';
-import { sweepOct, partial, headPhase, ringStep, isHit } from '../elements/signal-math.js';
+import { sweepOct, partial } from '../elements/signal-math.js';
 
 const TAU=Math.PI*2, mod=(x,n)=>((x%n)+n)%n, mag=a=>Math.hypot(...a);
 // Shared, per-element sound engine. Each instance owns its DSP voices and state.
@@ -121,7 +121,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
  CLK:'gear skin tick wire sand gate bell wood bit tape',
  MEC:'wood spring brass bell wire wood air orbit crack compass',
  FLD:'glass dust rain orbit bass organ air mist reed sand',
- SIG:'- - - tape - - - - - organ',SPC:'prism - - - - - - - glass',SEQ:'- gate drum',
+ SIG:'- - - tape - - - - - organ',SPC:'prism - - - - - - - glass',
  SK:'vowel dust prism tape drum beat bell fold',
  PHY:'bass plate spring rain reed sand crack',PRT:'flock orbit mist'};
  const names={reed:'Reed harmonics',pulse:'Hollow pulses',air:'Breath resonators',fold:'Folded harmonics',bit:'Quantised steps',orbit:'Orbital FM',spark:'Electrical arcs',wire:'Plucked wire',beat:'Beating partials',skin:'Drum skin',prism:'Stretched spectrum',vowel:'Vocal formants',organ:'Octave pipes',glass:'Glass harmonics',brass:'Brass swarm',bell:'Inharmonic bells',mist:'Slow noise grains',gear:'Mechanical ratchet',tick:'Relay clicks',sand:'Sand grains',gate:'Gated reeds',wood:'Wood blocks',tape:'Tape echoes',spring:'Spring strings',crack:'Fractured metal',compass:'Rotating chimes',dust:'Dust grains',rain:'Droplets',bass:'Subharmonic gravity',drum:'Kick · snare · hats',plate:'Steel plates',flock:'Pitched grains'};
@@ -195,7 +195,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    const study=current(),id=study.id,p=study.p,key=id.split('-')[0],n=Number(id.split('-')[1])-1;
    if(lastId!==id){
     prev={};lastTime=-1;
-    info.textContent=({WAV:'Wave shape and movement control the partials.',FRQ:'Band levels shape the balance of harmonics.',CLK:'Events follow the moving clock.',MEC:'Velocity and displacement excite resonances.',FLD:'The particle cloud shapes the filtered noise.',PRT:'Particle velocity and spread shape the sound.',SEQ:'The active steps trigger notes.',SIG:'The signal drives a low oscillator.',SPC:'Listen to the changing partial frequencies.',PHY:'Motion and contact drive the resonators.',SK:'The shape controls the harmonics.'})[key]
+    info.textContent=({WAV:'Wave shape and movement control the partials.',FRQ:'Band levels shape the balance of harmonics.',CLK:'Events follow the moving clock.',MEC:'Velocity and displacement excite resonances.',FLD:'The particle cloud shapes the filtered noise.',PRT:'Particle velocity and spread shape the sound.',SIG:'The signal drives a low oscillator.',SPC:'Listen to the changing partial frequencies.',PHY:'Motion and contact drive the resonators.',SK:'The shape controls the harmonics.'})[key]
    }
    if(!enabled||!ctx||stopped)return;
    if(lastId!==id){patch(key,n);lastId=id;info.textContent=names[mode]+' · '+info.textContent}
@@ -236,17 +236,6 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
    }else if(key==='SPC'){
     if(n===0)chord(55*2**sweepOct(p,t),.22,p.harm,p.width);
     else for(let i=1;i<=6;i++){let h=partial(p,i,t);tone(i-1,h.f,h.amp*(i==p.selected?.21:.07),(i-3.5)/4)}
-   }else if(key==='SEQ'){
-    if(n===1)for(const [i,k] of ['A','B'].entries()){
-      const ph=headPhase(p,k,t),j=floor(ph),active=p['pat'+k][j]&&ph-j<p.duration;
-      tone(i,pitch(steps[(j*3+2*i)%7]+i*12),active?.18:0,i?.52:-.52,'triangle')
-    }else{
-     p.voices.forEach((v,i)=>{
-      const step=floor(ringStep(p,t,i))
-      if(changed('ring'+i,step)&&isHit(mod(step,v.steps),v.steps,v.hits,v.rotation))
-       strike([57,228,1210][i],[.43,.25,.13][i],[.38,.19,.085][i],(i-1)*.52,[2.8,1.18,1.03][i],host.ringPitches?.[i]??1)
-     })
-    }
    }else if(key==='WAV'){
     const q=t*1.6;
     if(n===0||n===2||n===8){

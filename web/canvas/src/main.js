@@ -1,7 +1,7 @@
 import { ensembleSettings } from './audio/ensemble.js';
 import { effectsPanel } from './ui/effects.js';
 import { delaySettings } from './audio/delay.js';
-import { ringSettings } from './core/performance.js';
+import { isSequencer, ringSettings } from './core/performance.js';
 import { isHit } from './elements/signal-math.js';
 import { mountFaces } from './ui/faces.js';
 import { stageView } from './ui/scene.js';
@@ -105,6 +105,14 @@ function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!histor
 function choose(u){focus=u;units.forEach(v=>{v.box.classList.toggle('selected',u===v);v.box.style.zIndex=u===v?1:0})}
 function position(u){Object.assign(u.box.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px'});u.box.style.setProperty('--height',u.h+'px');u.box.style.setProperty('--depth',(u.w-2)/Math.sqrt(12)+'px')}
 function update(u){
+ if(isSequencer(u.id)){
+  u.host.sequenceRatio=u.ratio
+  u.api.rate(u.speed)
+  u.api.play(running&&u.transportState==='playing')
+  u.syncTransport(running)
+  for(const target of units)if(target.input===u)target.applyGain()
+  return
+ }
  if(!running||!sound||u.muted)u.host.lastPitchTime=null
  u.host.spectralSpeed=u.speed;u.host.chaoticSpeed=u.speed;u.host.pitchRatio=jiIntervals.find(q=>q.label===u.ratio).mult;u.applyGain();u.api.rate(u.speed);u.api.sound(sound&&!u.muted);u.api.play(running)
  u.syncVolume(sound)
@@ -130,7 +138,7 @@ function controls(u,box,quick=false){
  const primary=inputs.filter(s=>s.type==='range').slice(0,2)
  for(const s of quick?primary:inputs.filter(s=>!primary.includes(s))){
  const name=s.labels[0].firstChild.textContent
- const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(!quick&&u.id==='SEQ-03')u.refreshSteps?.();if(u.expanded&&quick&&!u.fxOpen)inspect(u)}
+ const send=v=>{s.value=v;s.dispatchEvent(new Event('input'));if(!quick)controls(u,u.quick,true);if(!quick&&isSequencer(u.id))u.refreshSteps?.();if(u.expanded&&quick&&!u.fxOpen)inspect(u)}
  if(s.tagName==='SELECT'){let l=el(box,'label');l.textContent=name;let field=s.cloneNode(true);l.append(field);field.value=s.value;field.onchange=()=>{before();send(field.value);inspect(u);arrange();persist()}}
  else slider(box,name,s,send)
  }
@@ -159,7 +167,7 @@ function showDetails(u,toggle,panel){
 function unfold(u,open){
  u.expanded=!!open
  u.toggle.setAttribute('aria-expanded',String(u.expanded&&!u.fxOpen))
- u.fxButton.setAttribute('aria-expanded',String(u.expanded&&u.fxOpen))
+ u.fxButton?.setAttribute('aria-expanded',String(u.expanded&&u.fxOpen))
  u.host.watchFX=u.expanded&&u.fxOpen&&u.fxTab==='density'
  u.host.fxVersion++
  u.panel.hidden=!u.expanded
@@ -212,7 +220,23 @@ function inspect(u){
  const ring=u.id==='SEQ-03'?u.api.ring():null
  const tuning=ring??u
  if(ring)ringEditor(u,settings)
+ if(u.id==='SEQ-02'){
+  const p=u.api.state().params
+  el(settings,'small','ringCaption').textContent='Lane '+p.edit+' · event onsets'
+  const grid=el(settings,'div','ringSteps')
+  u.refreshSteps=()=>{
+   grid.replaceChildren()
+   const p=u.api.state().params
+   for(let i=0;i<p['len'+p.edit];i++){
+    const b=action(grid,String(i+1),()=>{before();b.setAttribute('aria-pressed',String(u.api.toggleBeat(i)));persist()})
+    b.setAttribute('aria-label','Lane '+p.edit+' beat '+(i+1))
+    b.setAttribute('aria-pressed',String(!!p['pat'+p.edit][i]))
+   }
+  }
+  u.refreshSteps()
+ }
  for(const [k,l,min,max,step] of [['gain','Volume',0,100,1],['speed','Playback speed',.1,3,.05]]){
+ if(k==='gain'&&isSequencer(u.id))continue
  if(ring&&k==='speed'){
   el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · playback and pitch'
   slider(settings,l,{min,max,step,get value(){return ring.speed}},v=>u.api.ringSpeed(v))
@@ -235,7 +259,7 @@ function inspect(u){
   u.host.addEventListener('chaoticstatus',u.chaoticListener);
  }
  const pitch={min:-jiSpan,max:jiSpan,step:1,value:jiIntervals.findIndex(q=>q.label===tuning.ratio)-jiSpan,format:v=>jiIntervals[v+jiSpan].label}
- const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;tuning.ratio=jiIntervals[v+jiSpan].label;if(!ring)u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
+ const control=slider(settings,'Transpose',pitch,v=>{pitch.value=v;tuning.ratio=jiIntervals[v+jiSpan].label;if(u.id==='SEQ-02')u.host.sequenceRatio=tuning.ratio;if(!ring)u.host.pitchRatio=jiIntervals[v+jiSpan].mult})
  control.parentElement.style.gridColumn='1 / -1'
  control.title='Just intonation · Double-click to reset to 1:1'
  control.ondblclick=()=>{before();control.value=0;control.oninput()}
@@ -251,6 +275,7 @@ function inspect(u){
  }
  const tools=el(panel,'div','line')
  for(const [id,label] of [['excite','Trigger'],['resetCam','Reset camera'],['restart','Restart']]){
+ if(id==='restart'&&isSequencer(u.id))continue
  const s=u.host.shadowRoot.getElementById(id);if(s)action(tools,label,()=>{before();s.click();if(id==='excite'&&chaoticAssignments[u.id])u.host.chaoticImpulse=(u.host.chaoticImpulse||0)+1;persist()})}
  action(tools,'Duplicate',()=>duplicate(u));action(tools,'Remove',()=>remove(u))
 }
@@ -354,6 +379,13 @@ function create(data){
   if(open)showDetails(u,fx?u.fxButton:u.toggle,u.panel)
   persist()
  }
+ if(isSequencer(u.id)){
+  u.transportState=['stopped','paused'].includes(data.transportState)?data.transportState:'playing'
+  u.muted=false
+  u.fxOpen=false
+  delete u.ensemble
+  delete u.delay
+ }else{
  u.ensemble=u.host.ensemble=ensembleSettings(data.ensemble)
  u.delay=u.host.delay=delaySettings(data.delay)
  u.fxTab=data.fxTab==='delay'?'delay':'density'
@@ -365,6 +397,7 @@ function create(data){
  fx.className='fxTab'
  fx.classList.toggle('fxActive',u.ensemble.enabled||u.delay.enabled)
  fx.setAttribute('aria-label','FX for '+u.name)
+ }
  const toggle=u.toggle=action(footer,'',()=>disclose(false))
  toggle.className='disclose'
  toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
@@ -417,7 +450,10 @@ function restore(data){
  reset();shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
  a.units.forEach(({source},i)=>{
   const driver=units[source]
-  if(Number.isInteger(source)&&source!==i&&['SEQ-03','WAV-01'].includes(driver?.id))units[i].input=driver
+  if(Number.isInteger(source)&&source!==i&&!isSequencer(units[i].id)&&(isSequencer(driver?.id)||driver?.id==='WAV-01')){
+   units[i].input=driver
+   if(driver.id==='SEQ-02'&&units[i].inputRing>1)units[i].inputRing=0
+  }
  })
  relations();units.forEach(u=>u.applyGain());project()
 }

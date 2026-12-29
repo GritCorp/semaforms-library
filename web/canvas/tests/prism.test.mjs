@@ -73,7 +73,7 @@ function instrument(id){
  mount(host,new URLSearchParams({id,mini:1}))
  const u={host,api:host.instrument,box:new Node(),gain:36,id,name:catalog.get(id)[3],panel:new Node(),quick:new Node(),x:0,y:0,w:345,h:355,speed:1}
  const bar=new Node()
- const update=()=>u.syncVolume(true)
+ const update=()=>u.syncVolume?u.syncVolume(true):u.syncTransport(true)
  mountFaces(u,bar,new Node(),{before:noop,persist:noop,choose:noop,arrange:noop,update,catalog,all:()=>[u],pal,showDetails:noop})
  u.bar=bar;update()
  return u
@@ -200,7 +200,7 @@ test('standalone controller initializes the three-face demo and opens Stage',asy
  for(const job of jobs.splice(0))job(performance.now()+250)
  assert(doc.getElementById('performance').open)
 })
-test('all 74 legacy generators expose independent, initially bypassed FX beside Controls',async()=>{
+test('the 72 sound generators expose independent, initially bypassed FX beside Controls',async()=>{
  const {script,byText}=await controllerFixture()
  // Load all 74 legacy elements without FX fields, then exercise the actual bundled UI.
  const units=items.map(([,id],i)=>{
@@ -218,6 +218,16 @@ test('all 74 legacy generators expose independent, initially bypassed FX beside 
  for(const [i,card] of all.entries()){
   const name=items[i][3]
   const fx=byText(card,'FX')
+  if(items[i][1].startsWith('SEQ-')){
+   assert.equal(fx,undefined)
+   const [start,play,stop]=card.firstChild.children[2].children
+   assert.equal(play.title,'Pause · '+name)
+   play.click();assert.equal(play.title,'Play · '+name)
+   play.click();assert.equal(play.title,'Pause · '+name)
+   stop.click();assert.equal(play.title,'Play · '+name)
+   start.click();assert.equal(play.title,'Pause · '+name)
+   continue
+  }
   assert.equal(fx.attrs['aria-label'],'FX for '+name)
   assert.equal(fx.parentElement.children.at(-1).attrs['aria-label'],'Controls for '+name)
   fx.click()
@@ -310,4 +320,35 @@ test('each Info link opens its own public element definition and reports the mat
   u.api.stop()
  }
  assert.equal(urls.size,74)
+})
+
+for(const id of ['SEQ-02','SEQ-03'])test(id+' routes without a synth, holds on pause and rewinds on stop',()=>{
+ jobs.length=0
+ const u=instrument(id),dest=instrument('FRQ-05')
+ dest.input=u;dest.inputRing=1
+ assert.equal(u.speaker,undefined)
+ assert.equal(u.host.shadowRoot.getElementById('loudness').oninput,undefined)
+ const t=performance.now()
+ const tick=at=>{for(const job of jobs.splice(0))job(at)}
+ u.api.play(true)
+ tick(t+100)
+ assert(u.host.motionTime>0)
+ assert(u.host.ringPitches.every(x=>Number.isFinite(x)&&x>0))
+ assert.equal(u.host.ringLevels.length,id==='SEQ-02'?2:3)
+ const held=u.host.motionTime
+ u.api.play(false);tick(t+200)
+ assert.equal(u.host.motionTime,held)
+ assert(u.host.ringLevels.every(x=>x===0))
+ assert.equal(dest.lastGain,0)
+ u.api.rewind();tick(t+300)
+ assert.equal(u.host.motionTime,0)
+ u.transportState='stopped'
+ const data=parseComposition(serializeComposition({units:[u,dest],x:0,y:0,z:1}),catalog)
+ assert.equal(data.units[0].transportState,'stopped')
+ assert.equal(data.units[1].inputRing,1)
+ if(id==='SEQ-02'){
+  assert.equal(u.api.toggleBeat(0),false)
+  assert.equal(u.api.toggleBeat(0),true)
+ }
+ u.api.stop();dest.api.stop()
 })

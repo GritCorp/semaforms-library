@@ -1,5 +1,5 @@
 import { sourceLines, sourceRevisions } from './source-lines.js';
-import { performanceSettings, bounds, choices, inputLevel } from '../core/performance.js';
+import { isSequencer, performanceSettings, bounds, choices, inputLevel } from '../core/performance.js';
 import { orbit, drawScene } from './scene.js';
 
 const names=['Instrument','Information','Visuals']
@@ -19,6 +19,34 @@ function link(p,title,url){
  const a=make(p,'a','',title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
 }
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+function sequenceTransport(u,bar,{before,persist,update}){
+ bar.classList.add('sequenceBar')
+ const row=make(bar,'div','sequenceTransport')
+ row.setAttribute('role','group')
+ row.setAttribute('aria-label',u.name+' transport')
+ function run(state,rewind){
+  before()
+  if(rewind)u.api.rewind()
+  u.transportState=state
+  update(u);persist()
+ }
+ const start=button(row,'',()=>run('playing',true))
+ const play=button(row,'',()=>run(u.transportState==='playing'?'paused':'playing',false))
+ const stop=button(row,'',()=>run('stopped',true))
+ function draw(b,label,path,active){
+  b.title=label+' · '+u.name
+  b.setAttribute('aria-label',b.title)
+  b.innerHTML=svg(path)
+  b.classList.toggle('on',active)
+ }
+ u.syncTransport=running=>{
+  const live=u.transportState==='playing'
+  draw(start,'Start from beginning','M5 5v14M19 5 9 12l10 7Z',false)
+  draw(play,live?'Pause':'Play',live?'M8 5v14M16 5v14':'M6 4l13 8-13 8Z',live&&running)
+  draw(stop,'Stop','M5 5h14v14H5Z',u.transportState==='stopped')
+  if(!running)play.title+=' · Canvas paused'
+ }
+}
 function speaker(u,bar,{before,persist,update}){
  const b=u.speaker=button(bar,'',null,'volume')
  const bubble=make(bar,'div','bubble'),read=make(bubble,'span'),track=make(bubble,'div','track')
@@ -154,7 +182,8 @@ function info(u,page,ctx){
   split=null;body.replaceChildren();extra.replaceChildren();body.scrollTop=0
   if(tab==='Manual'){
    const links=make(body,'div','sources')
-   button(links,engine+' ↗',()=>ctx.engineGuide(u,engine),'engineLink')
+   if(isSequencer(id))make(links,'span','','Sequencer')
+   else button(links,engine+' ↗',()=>ctx.engineGuide(u,engine),'engineLink')
    link(links,'GitHub',repo+group+'.js#L'+sourceLines[id]).setAttribute('aria-label','GitHub source for '+name+' (opens in a new tab)')
    make(body,'p','',get('description')||desc)
    make(body,'div','caption','Axes')
@@ -162,7 +191,8 @@ function info(u,page,ctx){
    make(body,'div','caption','Play')
    const primary=[...u.quick.querySelectorAll('input')].map(e=>e.getAttribute('aria-label'))
    make(body,'p','','Drag the drawing to orbit. Pinch or scroll to zoom. Adjust '+primary.join(' and ')+' below the drawing. Open Controls for tuning and drift.')
-   make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
+   if(isSequencer(id))make(body,'p','','Choose a destination in Connect. Start plays from the beginning. Pause holds your place and Stop rewinds. Turn on Canvas sound to hear the destination.')
+   else make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
    make(body,'div','credit','GRITCORP + SEMAFORMS · Build r1.1')
   }else if(tab==='Related'){
    make(body,'div','caption',family+' / add to Canvas')
@@ -172,42 +202,43 @@ function info(u,page,ctx){
     make(row,'span','','+')
    }
   }else{
-   make(body,'div','caption','Input / level, ring pitch + visual height')
-   function ringRow(target,source,title){
+   if(!isSequencer(id))make(body,'div','caption','Input / level, pitch + visual height')
+   function ringRow(target,source,title,type=source.id){
     const row=make(body,'div','relation ringRoute')
     make(row,'div','',title)
-    for(const [i,name] of ['A','B','C'].entries()){
+    const lanes=type==='SEQ-02'
+    for(const [i,name] of (lanes?['A','B']:['A','B','C']).entries()){
      const on=!!source&&target.input===source&&(target.inputRing??0)===i
-     const b=button(row,name,()=>connect(target,on?null:'SEQ-03',source,i))
+     const b=button(row,name,()=>connect(target,on?null:type,source,i))
      b.setAttribute('aria-pressed',String(on))
-     b.title=(on?'Disconnect ':source?'Connect ':'Add & connect ')+'ring '+name+' · '+title
+     b.title=(on?'Disconnect ':source?'Connect ':'Add & connect ')+(lanes?'lane ':'ring ')+name+' · '+title
      b.setAttribute('aria-label',b.title)
     }
    }
    const incoming=u.input
-   if(incoming&&incoming.id!=='SEQ-03'){
+   if(incoming&&!isSequencer(incoming.id)){
     const row=button(body,'← '+incoming.name,()=>connect(u,null),'relation')
     make(row,'span','','Disconnect')
    }
-   if(id!=='SEQ-03'){
-    const drivers=all().filter(v=>v.id==='SEQ-03')
-    if(!drivers.length)ringRow(u,null,'+ Euclidean Rings')
+   if(!isSequencer(id))for(const type of ['SEQ-03','SEQ-02']){
+    const drivers=all().filter(v=>v.id===type)
+    if(!drivers.length)ringRow(u,null,'+ '+catalog.get(type)[3],type)
     for(const v of drivers)ringRow(u,v,'← '+(drivers.length>1?v.box.querySelector('.num').textContent+' ':'')+v.name)
    }
-   if(id!=='WAV-01'&&incoming?.id!=='WAV-01'){
+   if(!isSequencer(id)&&id!=='WAV-01'&&incoming?.id!=='WAV-01'){
     const row=button(body,'← '+catalog.get('WAV-01')[3],()=>connect(u,'WAV-01'),'relation')
     make(row,'span','',all().some(v=>v.id==='WAV-01')?'Connect':'Add & connect')
    }
-   if(['SEQ-03','WAV-01'].includes(id)){
+   if(isSequencer(id)||id==='WAV-01'){
     make(body,'div','caption','Output / choose a destination')
-    for(const t of all().filter(t=>t!==u)){
+    for(const t of all().filter(t=>t!==u&&!isSequencer(t.id))){
      const title='→ '+t.box.querySelector('.num').textContent+' '+t.name
-     if(id==='SEQ-03'){ringRow(t,u,title);continue}
+     if(isSequencer(id)){ringRow(t,u,title);continue}
      const row=button(body,title,()=>connect(t,t.input===u?null:id,u),'relation')
      make(row,'span','',t.input===u?'Disconnect':'Connect')
     }
    }
-   make(body,'p','','One input per element. A, B and C each send their own envelope, transpose and drift. Ring tuning combines with the destination tuning. Select it again to disconnect. A muted source still sends its signal. Change React on the Visuals face to set the height response.')
+   make(body,'p','','Choose a ring or lane to send level and pitch to an instrument. Select it again to disconnect. Each instrument accepts one input. Pause or stop the sequencer to close its gates.')
   }
   measure()
  }
@@ -269,7 +300,8 @@ function mountFaces(u,bar,front,ctx){
  const destination=side=>u.face===side?0:side
  const left=button(bar,'',()=>turnTo(destination(2)))
  make(bar,'span','faceID',u.id)
- speaker(u,bar,ctx)
+ if(isSequencer(u.id))sequenceTransport(u,bar,ctx)
+ else speaker(u,bar,ctx)
  const title=make(bar,'span','faceName'),right=button(bar,'',()=>turnTo(destination(1)))
  const bay=make(box,'div','bay'),prism=make(bay,'div','prism')
  prism.append(front)
@@ -287,6 +319,7 @@ function mountFaces(u,bar,front,ctx){
  visuals(u,panels[2],ctx)
  u.capture=on=>{u.host.geometry=on?[]:null}
  u.applyGain=()=>{
+  if(isSequencer(u.id))return
   const gain=u.input?Math.round(u.gain*inputLevel(u)):u.gain
   if(u.lastGain!==gain){u.lastGain=gain;u.api.volume(gain)}
  }
@@ -301,7 +334,7 @@ function mountFaces(u,bar,front,ctx){
    b.innerHTML=svg(symbols[index]);b.title=names[index]
    b.setAttribute('aria-label',names[index]+' for '+u.name)
   }
-  title.textContent=names[i]
+  title.textContent=i===0&&isSequencer(u.id)?'Sequencer':names[i]
   prism.style.transform='translateZ(calc(-1 * var(--depth))) rotateY('+angle+'deg)'
   u.capture(i===2)
   u.panel.hidden=i!==0||!u.expanded
