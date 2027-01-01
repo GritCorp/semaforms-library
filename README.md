@@ -4,6 +4,10 @@ A graphical language for audiovisual instruments by Gritcorp.
 
 [Explore the interactive collection](https://zya.is/semaforms/) · [Downloads](https://github.com/GritCorp/semaforms-library/releases) · [Attribution](ATTRIBUTION.md)
 
+## Presque · VOX-01
+
+[Play Presque](https://zya.is/semaforms/canvas/?element=VOX-01) · [Voice sources and Mac download](web/presque/)
+
 ## Browser collection · v0.2.0
 
 - [Gallery v1](web/v1.html) contains 144 studies in seven families, with interactive controls and JUCE source previews.

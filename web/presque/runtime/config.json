@@ -1,0 +1,14 @@
+{
+  "language": "french",
+  "A": "estelle",
+  "B": "stuart_bell",
+  "input_device": null,
+  "presence_port": 9010,
+  "presence_timeout": 4.0,
+  "camera_index": 0,
+  "camera_hold": 9.0,
+  "listen_seconds": 4.0,
+  "reverb_tail": 1.4,
+  "minimum_rms": 0.009,
+  "led_osc_port": 9011
+}

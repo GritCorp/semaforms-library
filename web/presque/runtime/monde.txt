@@ -1,0 +1,65 @@
+# nom défini | prédicat observable | cause possible | geste humain | propriétés
+la porte|s’est ouverte de quelques centimètres|le courant d’air|retenir la poignée|mouvement passage
+la lumière|s’est allumée dans le couloir|un faux contact|faire de l’ombre avec mes mains|signe retour
+la fenêtre|a tremblé dans son cadre|un camion sur la route|dessiner un rond dans la buée|mouvement son
+la voix|s’est tue au milieu de mon prénom|la fatigue|finir la phrase tout bas|son fin
+le froid|est entré sous la couverture|la fenêtre mal fermée|chercher ton dos avec mes pieds|passage corps
+la pluie|a cessé d’un seul coup|un changement de vent|laisser sécher mon visage|fin retour
+la pierre|a roulé jusqu’à mes pieds|la pente|garder sa chaleur dans ma paume|mouvement signe
+le silence|a duré le temps de trois respirations|une panne de courant|compter les battements dans mon cou|fin son
+le bruit|est revenu exactement au même endroit|la dilatation des tuyaux|coller mon oreille au mur|son retour
+la main|a serré la mienne une dernière fois|un réflexe|répondre par une pression des doigts|corps fin signe
+la maison|a craqué de haut en bas|le bois qui travaille|marcher sur la pointe des pieds|son mouvement
+la poussière|s’est mise à tourner dans le rayon de lumière|le déplacement de l’air|passer mon doigt sur la table|mouvement trace
+la nuit|est tombée d’un seul coup|les nuages sur la colline|attendre que mes yeux s’habituent|retour fin
+le temps|a paru s’arrêter à quatre heures|la fièvre|remonter la petite horloge|fin corps
+la place|est restée vide à côté de moi|un retard de train|poser mon manteau sur le dossier|trace passage
+la peur|a disparu juste avant le réveil|la fin du rêve|tâter le bord du lit|corps fin
+le verre|a glissé sur la table|un peu d’eau sous le pied|essuyer le cercle avec ma manche|mouvement trace
+la chaise|a raclé le sol dans la cuisine vide|le parquet qui se soulève|mettre un couvert de plus|son passage
+le mur|a rendu trois coups|un tuyau mal fixé|frapper deux fois en retour|son signe
+le jour|a traversé les paupières de mon père|une fente dans les volets|ouvrir les rideaux en grand|passage retour
+la chambre|a gardé son odeur pendant des mois|le tissu des rideaux|fermer les yeux sur le seuil|trace corps
+le souffle|a repris après une longue pause|un spasme|retenir ma respiration|corps retour
+le cœur|a manqué un battement|le manque de sommeil|prendre mon pouls au poignet|corps son
+le train|s’est arrêté en pleine campagne|un signal en panne|compter les maisons au loin|passage fin
+la mémoire|m’a rendu un visage oublié|une odeur de savon|dire le prénom à mi-voix|trace retour
+le soleil|a laissé un carré pâle sur le mur|la couleur du papier peint|suivre le contour avec mon ongle|trace retour
+le vent|a tourné au moment du départ|la différence de température|relever mon col|mouvement passage
+la clé|a tourné toute seule dans la serrure|le poids du trousseau|attendre derrière la porte|mouvement passage
+la radio|a prononcé mon prénom|une coïncidence|baisser le son pour mieux entendre|son signe
+le téléphone|a sonné une seule fois après minuit|une erreur de numéro|rappeler dans le noir|son signe
+le livre|s’est ouvert à la dernière page|une cassure dans la reliure|lire la dernière ligne à l’envers|trace fin
+le lit|a gardé le creux de son corps|un vieux ressort|dormir tout au bord|trace corps
+la photo|a pâli là où se trouvait son visage|le soleil de midi|retourner le cadre contre le mur|trace fin
+la montre|s’est arrêtée à l’heure de sa mort|la pile|mettre les aiguilles à l’heure|fin signe
+la musique|a continué dans ma tête|un souvenir d’enfance|battre la mesure sous la table|son retour
+le rideau|a bougé sans un bruit|l’air chaud du radiateur|regarder derrière le tissu|mouvement passage
+la table|s’est mise à vibrer|le moteur du réfrigérateur|appuyer les deux paumes sur le bois|mouvement son
+la rivière|a rendu une chaussure au petit matin|un remous|marcher le long de la berge|trace retour
+le chien|a regardé longtemps la chaise vide|une odeur sur le coussin|regarder dans la même direction|signe trace
+le chat|a suivi quelque chose des yeux|un insecte dans la lumière|lever la tête aussi|mouvement signe
+le plafond|a laissé tomber un peu de plâtre|les vibrations de la route|recueillir la poudre dans ma main|trace mouvement
+le chemin|a disparu sous les herbes|un été sans passage|retrouver les pierres sous mes semelles|passage fin
+le miroir|a gardé la trace de cinq doigts|la vapeur du bain|poser mes doigts exactement au même endroit|trace corps
+la neige|a effacé toutes les traces sauf une|le rebord du toit|poser mon pied dans le dernier pas|trace fin
+la bougie|s’est éteinte au milieu du repas|la mèche noyée dans la cire|protéger la flamme avec ma main|fin signe
+la lampe|a clignoté deux fois|une chute de tension|attendre un troisième éclair|signe retour
+le jardin|a refleuri en novembre|un automne trop doux|compter les fleurs une par une|retour trace
+le ciel|a changé de couleur pendant mon absence|la fumée des champs|chercher le dernier morceau de bleu|passage trace
+ma mère|a tourné la tête dans son sommeil|le bruit des pas|ajuster le drap sur ses épaules|corps mouvement
+mon père|a cessé de respirer quelques secondes|une apnée|compter tout bas jusqu’à dix|corps fin
+la bouche|a formé un mot sans bruit|un mouvement involontaire|lire sur les lèvres|corps signe
+le rire|a traversé deux étages|la cage d’escalier|sourire dans le noir|son passage
+le matin|est revenu sans elle|la rotation de la terre|préparer deux tasses de café|retour fin
+l’eau|a dessiné une ligne sur le plafond|une fuite à l’étage|suivre la ligne jusqu’au mur|trace mouvement
+l’ombre|s’est détachée du mur|les phares d’une voiture|écarter les bras|mouvement trace
+l’horloge|a sonné une fois de trop|une dent cassée dans le mécanisme|compter les coups sur mes doigts|son retour
+l’enfant|a tendu les bras vers le couloir vide|un reflet sur la vitre|tendre les bras à mon tour|corps signe
+l’écho|a répété la fin de ma question|la forme de la voûte|essayer avec un autre mot|son retour
+l’appel|a été coupé juste après mon prénom|un tunnel sur la ligne|garder le combiné contre mon oreille|son fin
+l’air|a changé d’un coup dans la pièce|une grille d’aération|inspirer plus lentement|passage corps
+l’escalier|a craqué trois marches plus haut|le froid dans les planches|monter trois marches de plus|son passage
+l’odeur|est revenue avec les premiers jours de chaleur|le bois humide|rouvrir le tiroir du bas|trace retour
+l’arbre|a poussé en direction de la maison|la lumière du matin|mesurer la distance avec mes bras|mouvement retour
+l’oiseau|a frappé deux fois à la vitre|le reflet du ciel|ouvrir les deux battants|signe son

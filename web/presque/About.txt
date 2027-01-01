@@ -1,0 +1,18 @@
+SEMAFORMS +   /   Presque 03                         GRITCORP
+
+Open Presque.command. Use the speaker at the top to hear Presque.
+Choose a source next to its name. The first download needs internet. Keep the launcher open.
+Use the right flip for Voices. Controls holds the dialogue, room inputs and WAV audition.
+
+Recorded plays the 18 lines of La chaise vide, La radio and L’horloge, synthesized with Sound.
+Pocket TTS and Mistral Voxtral generate their own readings on Apple Silicon. Compare them on a fixed scene, or choose Live for the two agents to continue talking. The WAV audition uses La chaise vide dry, with matched pauses. Select Studio with the microphone off for WAV export.
+
+Camera and microphone are optional and off at launch. Camera mode detects full bodies. Local microphone recognition can bring one matching word into the generated dialogue. OSC presence expects /presence on local UDP 9010. Send 1 every second during occupancy and 0 on departure. LED cues use /voix/A and /voix/B on local UDP 9011.
+
+Presque listens at 127.0.0.1:8743. Closing the launcher stops the local service. Private runtime and model data live under ~/Library/Application Support/SEMAFORMS/Presque-03 and model caches. The launcher can fetch uv and a managed Python 3.12 if Python 3.11 or 3.12 is absent. Large voice models are separate first-use downloads. For private evaluation. Voxtral weights and presets use CC BY-NC 4.0.
+
+https://huggingface.co/mistralai/Voxtral-4B-TTS-2603
+https://huggingface.co/mlx-community/Voxtral-4B-TTS-2603-mlx-4bit
+https://github.com/kyutai-labs/pocket-tts
+https://huggingface.co/kyutai/tts-voices
+https://pypi.org/project/uv/0.9.18/

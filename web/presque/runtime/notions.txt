@@ -1,0 +1,17 @@
+# symbole | assertion | négation | geste
+cause|il y a une cause|il n’y a aucune cause|chercher ce qui a précédé
+voulu|quelqu’un l’a voulu|personne ne l’a voulu|demander pourquoi
+adresse|ça nous était destiné|ça ne nous était pas destiné|chercher à qui répondre
+appel|on a entendu ma demande|personne n’a entendu ma demande|parler moins fort
+reponse|on m’a répondu|personne ne m’a répondu|poser la question autrement
+temoin|quelqu’un nous voit|personne ne nous voit|fermer les rideaux
+reste|quelque chose de nous demeure|il ne reste rien de nous|prononcer les noms des absents
+memoire|quelqu’un se souvient de nous|personne ne se souvient de nous|laisser une chaise libre
+choix|quelqu’un a choisi cet instant|personne n’a choisi cet instant|regarder l’heure exacte
+avant|il y a eu un premier instant|il n’y a jamais eu de premier instant|compter à rebours
+auteur|quelqu’un a commencé tout ça|personne n’a commencé tout ça|remonter jusqu’au premier geste
+sait|quelqu’un savait déjà ce qui allait arriver|personne ne savait ce qui allait arriver|essayer de changer la fin
+libre|on pouvait encore faire autrement|on ne pouvait plus faire autrement|refaire le même geste
+veille|quelqu’un veille sur nous|personne ne veille sur nous|dormir les deux yeux fermés
+pouvoir|quelqu’un pouvait intervenir|personne ne pouvait intervenir|demander de l’aide
+faute|on aurait pu l’empêcher|on ne pouvait rien y faire|refaire la journée dans ma tête

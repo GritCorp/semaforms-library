@@ -1,0 +1,22 @@
+# Implications propres aux deux personnages. ! exprime une négation.
+mouvement -> cause
+son -> cause
+passage -> cause
+signe -> cause
+retour -> cause
+fin -> cause
+reponse -> appel
+reponse -> adresse
+adresse -> voulu
+choix -> voulu
+veille -> temoin
+auteur -> voulu
+memoire -> reste
+faute -> libre
+!appel -> !reponse
+!voulu -> !choix
+!voulu -> !adresse
+!adresse -> !reponse
+!temoin -> !veille
+!reste -> !memoire
+!libre -> !faute
