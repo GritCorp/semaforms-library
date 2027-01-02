@@ -431,8 +431,8 @@ function create(data){
   u.chaoticPreset=u.host.chaoticPreset=chaoticPreset(u.id,u.chaoticPreset,!!u.state);
   u.chaoticSeed=u.host.chaoticSeed=chaoticSeed(u.chaoticSeed);
  }
- if(!u.state&&u.id!=='PM-01'){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
- if(u.id==='VOX-01')enginePicker(u,heading,close)
+ if(!u.state&&u.id!=='PM-01'&&u.id!=='VOX-01'){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
+ if(u.id==='VOX-01'){u.host.editCamera=before;enginePicker(u,heading,close)}
  u.quick=el(frame,'div','quick');controls(u,u.quick,true)
  if(u.api.bank){
   attachBank(u)

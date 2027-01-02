@@ -1,3 +1,4 @@
+import { orbitDrag } from '../core/orbit.js';
 import { dbGain } from '../audio/mixer.js';
 import { takes } from '../audio/takes.js';
 import { Presque, DONNEES, dire, normal } from '../core/presque.js';
@@ -30,6 +31,16 @@ const pauseTime=(p,act,noise)=>1000*(act==='repos'?p.rest:p.gap)*(1+p.variation*
 // Horizontal sections through the nose, philtrum and lips. Each vertex stores
 // its resting height and how far it travels when the speaker opens their mouth.
 function voiceContours(){
+ // Both the instrument and Stage use this relief, including the recessed nostrils.
+ function depth(x,y){
+  const a=Math.abs(x)
+  const bridge=.33*bell(x/.22)*bell((y+.53)/.54)
+  const nose=.41*bell(x/.27)*bell((y+.31)/.17)
+  const wing=bell((a-.25)/.135)*bell((y+.29)/.11)
+  const hollow=bell((a-.23)/.092)*bell((y+.27)/.043)
+  const lips=.24*bell(x/.49)*bell((y-.34)/.26)
+  return bridge+nose+.24*wing-.09*hollow+lips-.32*x*x
+ }
  const rows=[]
  const bell=x=>Math.exp(-x*x)
  const section=(count,shape,opacity)=>{
@@ -37,35 +48,49 @@ function voiceContours(){
    const t=j/count,points=[]
    for(let i=-48;i<=48;i++){
     const x=i/48,a=Math.abs(x)
-    const bridge=1/(1+(x/.36)**6),wing=bell((a-.23)/.12),tip=bell(x/.115)
-    const lip=Math.max(0,1-(x/.67)**2),cheek=Math.max(0,(a-.67)/.33)
-    const bow=lip*(.17+.083*(bell((x-.17)/.14)+bell((x+.17)/.14)))
+    const wing=bell((a-.23)/.12),tip=bell(x/.115)
+    const lip=Math.max(0,1-(x/.67)**2)**1.35,cheek=Math.max(0,(a-.67)/.33)**.9
+    const bow=lip*(.185+.082*(bell((x-.17)/.14)+bell((x+.17)/.14)))
     const seam=.34+.017*lip*Math.cos(x*10)
-    const nose=-.225+.114*tip-.044*wing+.02*bridge
-    const [y,travel]=shape(t,{a,bridge,wing,tip,lip,bow,seam,cheek,nose})
-    const z=.42*bridge*bell((y+.34)/.36)+.18*lip*bell((y-.34)/.27)
+    const nose=-.19+.052*tip-.105*wing+.026*bell((a-.635)/.17)
+    const [y,travel]=shape(t,{a,wing,tip,lip,bow,seam,cheek,nose})
+    const z=depth(x,y)
     points.push([x,y,z,travel])
    }
    rows.push([points,opacity(t)])
   }
  }
  const mix=(a,b,t)=>a+(b-a)*t
- section(14,(t,{a,bridge,nose})=>[
-  mix(-.91,nose,t)-Math.sin(t*Math.PI)*(.145*bridge-.054*bell(a/.17))
-   -.136*t**4*bell((a-.235)/.15)+.09*(1-t)*(1-bridge),0
- ],t=>.08+.86*t)
- section(9,(t,{nose,tip,wing,seam,bow,cheek})=>[
-  mix(nose,seam-bow-.13*cheek,t)+Math.sin(Math.PI*t)*(.034*tip+.065*wing),0
+ // The nose folds back beneath the tip. Interpolate cubic sections from
+ // bridge to nostril so each contour can turn past vertical at the wings.
+ const bridge=[0,-.85,.22,-.85,.21,-.67,.285,-.71,.31,-.74,.26,-.88,.36,-.93,.55,-1,.71,-1,1,-1]
+ const ridge=[0,-.47,.12,-.47,.16,-.51,.24,-.51,.34,-.51,.41,-.46,.425,-.405,.44,-.35,.72,-.58,1,-.64]
+ const base=[0,-.17,.09,-.17,.11,-.34,.235,-.34,.355,-.34,.35,-.21,.26,-.21,.48,-.205,.64,-.17,1,-.32]
+ for(let j=0;j<=20;j++){
+  const t=j/20,f=t<.46?t/.46:(t-.46)/.54
+  const path=bridge.map((v,i)=>t<.46?mix(v,ridge[i],f):mix(ridge[i],base[i],f))
+  const half=[]
+  for(let i=0;i<=48;i++){
+   const k=Math.min(2,Math.floor(i/16)),u=i/16-k,v=1-u
+   const at=n=>v**3*path[n]+3*v*v*u*path[n+2]+3*v*u*u*path[n+4]+u**3*path[n+6]
+   const x=at(6*k),y=at(6*k+1)
+   half.push([x,y,depth(x,y),0])
+  }
+  rows.push([[...half.slice(1).reverse().map(([x,y,z])=>[-x,y,z,0]),...half],.03+.78*t])
+ }
+ section(11,(t,{a,nose,tip,wing,seam,bow,cheek})=>[
+  mix(nose,seam-bow-.105*cheek,t)+Math.sin(Math.PI*t)*(.094*tip-.03*wing+.026*bell((a-.68)/.14)),0
  ],t=>.93-.54*Math.sin(t*Math.PI))
- section(7,(t,{seam,bow,lip,cheek})=>[seam-(bow+.13*cheek)*(1-t),-.052*t*lip],t=>.56+.44*t)
- section(7,(t,{seam,lip,cheek})=>[seam+(.26*lip+.13*cheek)*t,(.19-.047*t)*lip],t=>1-.4*t)
- section(6,(t,{seam,lip,cheek})=>[mix(seam+.26*lip+.13*cheek,.82,t),.143*(1-t)*lip],t=>.48*(1-t))
+ section(7,(t,{seam,bow,lip,cheek})=>[seam-(bow+.105*cheek)*(1-t),-.052*t*lip],t=>.56+.44*t)
+ section(7,(t,{seam,lip,cheek})=>[seam+(.294*lip+.135*cheek)*t,(.151-.035*t)*lip],t=>1-.4*t)
+ section(6,(t,{seam,lip,cheek})=>[mix(seam+.294*lip+.135*cheek,.82,t),.116*(1-t)*lip],t=>.48*(1-t))
  for(const sign of [-1,1]){
   for(const radius of [1,.68,.36]){
    const points=[]
    for(let i=0;i<=32;i++){
     const theta=i*Math.PI/16,u=radius*Math.cos(theta)
-    points.push([sign*(.235+.101*u),-.291+.039*radius*Math.sin(theta)-.01*u+.022*u*u,.25,0])
+    const x=sign*(.235+.080*u),y=-.276+.039*radius*Math.sin(theta)-.004*u+.019*u*u
+    points.push([x,y,depth(x,y),0])
    }
    rows.push([points,.84])
   }
@@ -80,41 +105,73 @@ function elleInk(palette){
  if(accent==='#FF6251'&&palette.paper?.toUpperCase()==='#232323')return '#80AEFF'
  return palette.blue
 }
-function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry){
+const front={yaw:0,pitch:0,zoom:1}
+function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
  const top=thumb?0:Math.min(22,h*.17),bottom=thumb?h:h*.585
- const scale=Math.min(w*.222,(bottom-top)/1.8),cy=(top+bottom)/2
+ const fit=Math.min(w*.165,(bottom-top)*.39),cy=(top+bottom)/2
+ const scale=fit*camera.zoom
+ const yaw=camera.yaw*Math.PI/180,pitch=camera.pitch*Math.PI/180
+ const co=Math.cos(yaw),si=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
+ // Orbit each portrait about its own centre so the voices never trade places.
+ c.save()
+ c.beginPath()
+ c.rect(0,top,w,bottom-top)
+ c.clip()
  for(let side=0;side<2;side++){
-  const color=side ? palette.ink : elleInk(palette),offset=side?1.09:-1.09
-  const cx=w/2+offset*Math.min(w*.225,scale*1.23)
+  const color=side ? palette.ink : elleInk(palette),offset=side?1.24:-1.24
+  const cx=w/2+offset*Math.min(w*.17,fit*1.19)
   const amount=speaker==='AB'[side]?opening:0
-  const fade=c.createLinearGradient?.(cx-scale,0,cx+scale,0)
+  const fade=c.createLinearGradient?.(cx-scale*.96,0,cx+scale*.96,0)
   if(fade?.addColorStop){
-   for(const [at,alpha] of [[0,'00'],[.17,'88'],[.29,'ff'],[.71,'ff'],[.83,'88'],[1,'00']])
+   for(const [at,alpha] of [[0,'00'],[.13,'38'],[.29,'ed'],[.71,'ed'],[.87,'38'],[1,'00']])
     fade.addColorStop(at,color+alpha)
   }
   c.strokeStyle=fade||color
-  c.lineWidth=Math.min(1.35,Math.max(.72,scale*.014))
+  c.lineWidth=Math.min(1.25,Math.max(.58,scale*.012))
   for(const [row,alpha] of contours){
    const points=geometry?[]:null
    c.beginPath()
    for(let i=0;i<row.length;i++){
     const [x,rest,z,travel]=row[i],y=rest+travel*amount
-    if(i===0)c.moveTo(cx+scale*x,cy+scale*y)
-    else c.lineTo(cx+scale*x,cy+scale*y)
-    if(points)points.push([offset+x,-y,z])
+    const axis=z*co-x*si
+    const k=scale*6/(6-axis*cb+y*sb)
+    const X=cx+(x*co+z*si)*k,Y=cy+(y*cb+axis*sb)*k
+    if(i===0)c.moveTo(X,Y)
+    else c.lineTo(X,Y)
+    // Stage has its own camera. Keep its input in model coordinates.
+    if(points)points.push([.78*(offset+x),-.78*y,.78*z])
    }
-   c.globalAlpha=alpha
+   // Thin out densely packed lines on small cards without dropping Stage vertices.
+   c.globalAlpha=alpha*Math.min(1,.52+scale/180)
    c.stroke()
    if(points)geometry.push([points,color,alpha])
   }
  }
- c.globalAlpha=1
+ c.restore()
 }
 
 function mountPresque(host,query){
  const thumb=query.has('thumb'),root=host.shadowRoot||host.attachShadow({mode:'open'})
- root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice.</span>'
+ root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice. Drag to rotate, flick to spin and double-click to reset.</span>'
  const canvas=root.getElementById('canvas')
+ const camera={...front}
+ const orbit=orbitDrag(canvas,camera,{yaw:.6,pitch:.45,min:.4,max:3,
+  start:()=>host.editCamera?.(),finish:()=>host.saveCamera?.()})
+ let wheelTimer
+ function view(yaw=0,pitch=0,zoom=1){
+  orbit.stop()
+  camera.yaw=Number.isFinite(yaw)?yaw%360:0
+  camera.pitch=Number.isFinite(pitch)?Math.max(-85,Math.min(85,pitch)):0
+  camera.zoom=Number.isFinite(zoom)?Math.max(.4,Math.min(3,zoom)):1
+ }
+ canvas.onwheel=e=>{
+  e.preventDefault();e.stopPropagation()
+  if(!wheelTimer)host.editCamera?.()
+  view(camera.yaw,camera.pitch,camera.zoom*Math.exp(-e.deltaY*.002))
+  clearTimeout(wheelTimer)
+  wheelTimer=setTimeout(()=>{wheelTimer=0;host.saveCamera?.()},150)
+ }
+ canvas.ondblclick=()=>{host.editCamera?.();view();host.saveCamera?.()}
  const params=settings()
  let palette={},gain=65,on=false,running=false,live=false,held=false,ended=false,engine,now,before,ready=null,cache=null,active=false,waiting=false
  let ahead=null,serial=0,room=true,timer=0,delayAt=0,noise=0,lastPaint=-1e4,bus=null,roomTimer,voiceList=[],notice='',status='',roomMic=false,showMemory
@@ -357,7 +414,7 @@ function mountPresque(host,query){
   host.power=energy;host.motionTime=ms*.001
   const g=host.geometry?[]:null
   const opening=thumb ? .78 : active ? Math.sqrt(energy) : 0
-  drawVoices(c,w,h,thumb,palette,thumb?'A':now?.who,opening,g)
+  drawVoices(c,w,h,thumb,palette,thumb?'A':now?.who,opening,g,camera)
   if(g)host.geometry=g
   if(thumb)return
   c.globalAlpha=1;c.textBaseline='middle'
@@ -382,7 +439,7 @@ function mountPresque(host,query){
  }
  function tick(t){
   if(ended||!host.isConnected)return
-  if(t-lastPaint>32){lastPaint=t;draw(t);host.onFrame?.()}
+  if(t-lastPaint>32){lastPaint=t;orbit.step(t);draw(t);host.onFrame?.()}
   requestAnimationFrame(tick)
  }
  fresh()
@@ -396,12 +453,12 @@ function mountPresque(host,query){
   syncDesk:gate,params,change,jump,bridge,systemVoices,browserSource,preferred,info,setScene,selectMode,inputs,lights,audition,voices:()=>voiceList,
   word(m){if(!scripted()&&engine.entendre(m,true)){ahead=null;if(waiting)queue();return true}return false},
   notes(el){showMemory=el},get held(){return held},
-  state:()=>({zoom:1,pitch:0,yaw:0,scene,params:{...params}}),
-  restore(s){Object.assign(params,settings(s?.params));scene=[0,1,2].includes(s?.scene)?s.scene:-1;fresh()},
+  state:()=>({...camera,scene,params:{...params}}),
+  restore(s){view(s?.yaw,s?.pitch,s?.zoom);Object.assign(params,settings(s?.params));scene=[0,1,2].includes(s?.scene)?s.scene:-1;fresh()},
   volume(v){gain=v;bus?.volume(v)},paint(p){palette=p},
   play(v){running=v;gate()},sound(v){on=v;gate()},
-  preview(){draw(4250);return canvas.toDataURL()},rate(){},view(){},show(){},resetView(){},
-  stop(){ended=true;live=false;clearInterval(roomTimer);soundOff()}
+  preview(){draw(4250);return canvas.toDataURL()},rate(){},view,show(){},resetView(){view()},
+  stop(){orbit.stop();clearTimeout(wheelTimer);ended=true;live=false;clearInterval(roomTimer);soundOff()}
  }
 }
 export { drawVoices, mountPresque, settings, spec, pauseTime };

@@ -102,6 +102,28 @@ test('Presque startup, settings, duplication, stage, restore and hot controls',a
  assert.equal(sound,false)
  const u=units[0]
  assert.equal(u.id,'VOX-01');assert(u.expanded)
+ const portrait=u.host.shadowRoot.getElementById('canvas')
+ const camera=()=>{const {yaw,pitch,zoom}=u.api.state();return [yaw,pitch,zoom]}
+ assert.deepEqual(camera(),[0,0,1])
+ const pointer=(pointerId,x,y,timeStamp)=>({pointerId,x,y,timeStamp})
+ portrait.onpointerdown(pointer(1,10,20,0))
+ portrait.onpointermove(pointer(1,60,40,40))
+ portrait.onpointerup(pointer(1,60,40,41))
+ const dragged=camera()
+ assert(dragged[0]&&dragged[1])
+ for(const job of jobs.splice(0))job(performance.now()+100)
+ assert.notEqual(camera()[0],dragged[0])
+ portrait.onpointerdown(pointer(1,10,20,110))
+ portrait.onpointerdown(pointer(2,110,20,111))
+ portrait.onpointermove(pointer(2,160,20,120))
+ portrait.onpointerup(pointer(1,10,20,125))
+ portrait.onpointerup(pointer(2,160,20,126))
+ assert.equal(camera()[2],1.5)
+ const saved=u.api.state()
+ portrait.ondblclick()
+ assert.deepEqual(camera(),[0,0,1])
+ u.api.restore(saved)
+ assert.deepEqual(camera(),[saved.yaw,saved.pitch,1.5])
  for(const [name,v] of [['Reply gap',2.4],['A · Pitch',-4.1],['B · Pitch',6],['B · Speed',1.25],['Reverb',42]]){
   const n=find(u.box,e=>e?.attrs?.['aria-label']===name)
   assert(n,name);n.value=v;n.oninput()
@@ -237,7 +259,7 @@ test('Three scenes contain 18 standalone mono MP3 takes',()=>{
 
 test('Presque animates only the speaking lips and keeps both noses still',()=>{
  const palette={blue:'#0061FF',ink:'#171816'}
- const c={beginPath(){},moveTo(){},lineTo(){},stroke(){}}
+ const c={save:noop,restore:noop,rect:noop,clip:noop,beginPath:noop,moveTo:noop,lineTo:noop,stroke:noop}
  function render(speaker,opening){
   const geometry=[]
   drawVoices(c,438,216,false,palette,speaker,opening,geometry)

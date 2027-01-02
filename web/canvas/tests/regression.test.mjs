@@ -67,7 +67,7 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  assert.equal(after,before);
  const shell=read('shell.html');
  // Presque portraits change log, Canvas mixer, strip controls, guide and compact toolbar. Retain the original Recorder as the audio and catalogue reference.
- assert.equal(createHash('sha256').update(shell).digest('hex'),'c39928e9996503750b8be8591f471f57fef6980411f57973ed200d1b36c0c6bc');
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'9db2c5874e7ddcbf0e6a0c6bbb50a4ce6d456f4d0ad1bdd3357f8ff44267be5f');
  const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
  assert.ok(marker,'Canvas release fingerprint');
  assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
