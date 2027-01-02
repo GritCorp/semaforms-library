@@ -32,10 +32,10 @@ for(const name of ['space','matter','series']){
 }
 test('original sound implementations are byte-identical; catalogue and defaults preserved',()=>{
  assert.equal(old.length,3); assert.ok(old.every(s=>s===old[0]));
- assert.equal(items.length,74); assert.equal(catalog.size,74); assert.equal(defs.size,74);
+ assert.equal(items.length,75); assert.equal(catalog.size,75); assert.equal(defs.size,74);
  const original=JSON.parse(baseline.match(/^const items=(.*);$/m)[1]);
- assert.deepEqual(items,original);
- for(const id of catalog.keys())assert.ok(defs.has(id),id);
+ assert.deepEqual(items.slice(0,74),original);assert.equal(items[74][1],'PM-01');
+ for(const [,id] of original)assert.ok(defs.has(id),id);
  assert.ok([createSound,mountSpace,mountMatter,mountSeries,initRecorder,initThemes].every(fn=>typeof fn==='function'));
 });
 test('existing 7-limit tuning, drift and defaults',()=>{
@@ -66,8 +66,8 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  const after=read('index.html');
  assert.equal(after,before);
  const shell=read('shell.html');
- // Prism r1.1 shell with SEQ-03 controls and the shared FX footer. Retain the original Recorder as the audio and catalogue reference.
- assert.equal(createHash('sha256').update(shell).digest('hex'),'a7f5d221262986fbe10cca6a72758e2052ba037e277a22f6f69791e649b77d21');
+ // Canvas mixer, strip controls, guide and compact toolbar. Retain the original Recorder as the audio and catalogue reference.
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'8e000134541ccaa650c7646ae6a24e83d3ba9c99c223d393c5d082b13ff4a24d');
  const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
  assert.ok(marker,'Canvas release fingerprint');
  assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
@@ -76,7 +76,13 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  assert.equal((after.match(/<script\b/g)||[]).length,1);
  assert.ok(!/<script[^>]+src=/.test(after));
  // Prism r1.1 with the spectral bank, chaotic engine and three faces is 589,894 bytes.
- assert.ok(Buffer.byteLength(after)<600000,'standalone build budget');
+ const bank=read('src/audio/pm-bank.js');
+ assert.ok(Buffer.byteLength(bank)<540000,'lossless PM transients budget');
+ const voices=['audio/takes','audio/dialogue','core/presque','elements/presque','ui/dialogue'].reduce((n,f)=>n+Buffer.byteLength(read('src/'+f+'.js')),0)
+ assert.ok(voices<743000,'Presque code and 18 mono takes')
+ assert.ok(Buffer.byteLength(after)<1970000,'standalone Canvas size')
+ // Reserve 23 KB for the desk, audio graph, linked limiter and panel styles.
+ assert.ok(Buffer.byteLength(after)-Buffer.byteLength(bank)-voices<686000+5000+23000,'Canvas, VOX-01 integration and mixer');
 });
 function runEngine(id,migrated){
  const trace=[];let serial=0,randomSeed=12345678, time=0;
@@ -141,7 +147,7 @@ function runEngine(id,migrated){
  })();
 }
 for(const [,id] of items){
- if(id.startsWith('SEQ-'))continue
+ if(id.startsWith('SEQ-')||id==='PM-01')continue
  test('sound event/automation parity: '+id,async()=>{
   const prior=await runEngine(id,false),next=await runEngine(id,true);
   assert.ok(prior.trace.length>100,'expected active DSP');

@@ -1,3 +1,4 @@
+import { dbGain } from '../audio/mixer.js';
 import { takes } from '../audio/takes.js';
 import { Presque, DONNEES, dire, normal } from '../core/presque.js';
 import { voiceBus } from '../audio/dialogue.js';
@@ -143,7 +144,7 @@ function mountPresque(host,query){
   if(bus){signal(0);bus.close();bus=null}
  }
  function gate(){
-  const v=on&&running&&room&&!held&&!ended&&!changing&&!roomChanging&&phase==='ready'
+  const v=on&&running&&!(mode==='device'&&host.stripSilent)&&room&&!held&&!ended&&!changing&&!roomChanging&&phase==='ready'
   if(v===live)return
   live=v
   if(!live){soundOff();return}
@@ -206,7 +207,9 @@ function mountPresque(host,query){
     const u=utter=new SpeechSynthesisUtterance(v.text)
     u.voice=a.item.voice;u.lang=a.item.voice.lang;u.rate=params['rate'+w]
     u.pitch=2**(params['pitch'+w]/12)
-    u.volume=Math.min(1,params['level'+w]*gain/10000)
+    const mix=host.strip
+    const scale=mix?dbGain(mix.trim)*dbGain(mix.level):1
+    u.volume=Math.min(1,scale*params['level'+w]*gain/10000)
     u.onend=()=>{utter=null;finish()}
     u.onerror=()=>fail(id,Error('Device speech failed · Replay'))
     synth.speak(u);return
@@ -324,7 +327,7 @@ function mountPresque(host,query){
   requestAnimationFrame(tick)
  }
  host.instrument={
-  params,change,jump,bridge,systemVoices,browserSource,preferred,info,setScene,selectMode,inputs,lights,audition,voices:()=>voiceList,
+  syncDesk:gate,params,change,jump,bridge,systemVoices,browserSource,preferred,info,setScene,selectMode,inputs,lights,audition,voices:()=>voiceList,
   word(m){if(!scripted()&&engine.entendre(m,true)){ahead=null;if(waiting)queue();return true}return false},
   notes(el){showMemory=el},get held(){return held},
   state:()=>({zoom:1,pitch:0,yaw:0,scene,params:{...params}}),

@@ -33,8 +33,9 @@ test('speaker and capture share the same post-volume compressor',()=>{
  const graph=createMaster(ctx,masterSettings())
  const [dry,drive]=graph.input.outputs,volume=dry.outputs[0]
  assert.equal(drive.outputs[0].outputs[0].outputs[0],volume)
- const trim=volume.outputs[0].outputs[0]
- assert.equal(trim.outputs[0],ctx.captureBus)
+ const trim=volume.outputs[0],lim=trim.outputs[0]
+ assert.equal(lim,ctx.peakLimiter)
+ assert.equal(lim.outputs[0],ctx.captureBus)
  assert.ok(ctx.captureBus.curve.every(v=>Number.isFinite(v)&&Math.abs(v)<.95))
  assert.equal(ctx.captureBus.outputs[0],ctx.destination)
  graph.apply({volume:0,drive:100})

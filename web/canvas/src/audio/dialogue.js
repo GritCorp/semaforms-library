@@ -68,8 +68,8 @@ function voiceBus(host,p){
   gain.connect(pan);pan.connect(dry);pan.connect(predelay)
   return {w,gain,pan}
  })
- dry.connect(mix);wet.connect(mix);mix.connect(analyse);mix.connect(output);output.connect(getMaster())
- const fx=attachEnsemble(ctx,mix,output,host),delay=attachDelay(ctx,output,getMaster(),host)
+ dry.connect(mix);wet.connect(mix);mix.connect(analyse);mix.connect(output);output.connect(getMaster(host))
+ const fx=attachEnsemble(ctx,mix,output,host),delay=attachDelay(ctx,output,getMaster(host),host)
  const ramp=(param,v)=>param.setTargetAtTime(v,ctx.currentTime,.018)
  function replace(){
   if(!alive)return

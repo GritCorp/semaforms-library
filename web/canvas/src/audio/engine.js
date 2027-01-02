@@ -17,7 +17,7 @@ function createSound({$, host, camera, current, transport, getSimulation, getTim
  function setup(){
    ctx=sharedAudio();
    output=ctx.createGain();output.gain.value=0;analyser=ctx.createAnalyser();analyser.fftSize=2048;samples=new Float32Array(analyser.fftSize);
-   output.connect(analyser);analyser.connect(getMaster());
+   output.connect(analyser);analyser.connect(getMaster(host));
    if(host.delay)delay=attachDelay(ctx,output,analyser,host)
    const unused=()=>{if(!stopped&&enabled&&ctx.state==='interrupted'){mute();report('Interrupted · tap Enable sound')}};
    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.21;comp.connect(output);spectralOutlet=comp;

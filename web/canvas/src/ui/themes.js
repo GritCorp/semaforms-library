@@ -46,6 +46,7 @@ function palette(name,mode,values){
  const [paper,ink,mid,hair,soft,blue,red]=values.split(' ').map(v=>'#'+v);
  return {name,mode,colours:{paper,ink,mid,hair,soft,blue,red,shade:'#000000'}}
 }
+const olive=palette('Olive 808','Night','333706 9AA60E AAAAAA 929292 444444 C3D117 9AA60E')
 const looks=[
  {name:'Paper 01',mode:'Paper',colours:defaults.Paper},
  palette('Vermilion','Paper','F7F1E5 231F1A 746459 CCC3B3 EBE3D5 C32B09 164DD2'),
@@ -53,6 +54,7 @@ const looks=[
  palette('Ice','Paper','E1EFFF 14234E 51688B A8BFDF CFDFF6 4236C4 CE1868'),
  palette('Rose','Paper','FCE4EC 381228 805365 D4ADBF F3D2DE B00058 004BA5'),
  {name:'Night 01',mode:'Night',colours:defaults.Night},
+ olive,
  palette('Ultramarine','Night','101A4E EBF3FC A1B2DB 394981 202E66 54E2FD FF764F'),
  palette('Ember','Night','241714 F9EAD7 CBB4A4 614338 392722 FF853F E4ED54'),
  palette('Orchid','Night','210F31 FAEFFA CFA7DC 553466 341B46 EC80FF 5BF1BA'),
@@ -132,6 +134,10 @@ $('theme-palette').onclick=()=>download('SemaformsPalette.h',[
  $('theme-close').onclick=()=>$('editor').close()
  $('editor').onclose=()=>$('theme').setAttribute('aria-expanded','false')
  editor();ready=true
+ return explicit=>{
+  if(!explicit&&(requested==='Paper'||!same(colours,defaults.Night)))return
+  mode='Night';recall(olive.colours)
+ }
 }
 
 export { initThemes };

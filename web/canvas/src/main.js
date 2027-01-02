@@ -1,4 +1,14 @@
+import { mixPanel } from './ui/mixer.js';
+import { stripSettings } from './audio/mixer.js';
+import { mountPresque } from './elements/presque.js';
+import { dialoguePanel, dialogueFooter, enginePicker } from './ui/dialogue.js';
+import { mountKits } from './ui/kits.js';
+import { mountPercussion } from './elements/percussion.js';
+import { beatControls } from './ui/beat-controls.js';
+import { letters } from './core/patterns.js';
+import { makeOlive } from './core/olive.js';
 import { openingComposition } from './core/opening.js';
+import { makeTriptychComposition } from './core/triptych.js';
 import { masterControls } from './ui/master.js';
 import { ensembleSettings } from './audio/ensemble.js';
 import { effectsPanel } from './ui/effects.js';
@@ -13,7 +23,7 @@ import { mountMatter } from './elements/matter.js';
 import { mountSeries } from './elements/series.js';
 import { spectralAssignments, spectralMaterials, spectralMaterial } from './audio/spectral.js';
 import { chaoticAssignments, chaoticPresets, chaoticPreset, chaoticSeed } from './audio/chaotic.js';
-import { sharedAudio } from './audio/master.js';
+import { sharedAudio, clearReturns, monitorReturns } from './audio/master.js';
 import { jiSpan, jiIntervals, initDrift } from './core/tuning.js';
 import { record, serializeComposition, parseComposition } from './core/composition.js';
 import { initThemes } from './ui/themes.js';
@@ -32,12 +42,15 @@ $('closeChanges').onclick=()=>$('changeLog').close()
 $('file').innerHTML+=icon('file')
 let activePalette;const pal=()=>activePalette
 let paper=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,sound=false,pan=false,focus=null,units=[],x=0,y=0,z=1,page=0,history=[],future=[],clock,changed=false
-const makers={space:mountSpace,matter:mountMatter,series:mountSeries}
-const catalog=new Map(items.map(t=>[t[1],t])),order=['WAV-01','FRQ-05','SPC-01','MEC-07','FLD-04','SEQ-03','MEC-03','PHY-04','WAV-08','PRT-01','MEC-01','SIG-10']
+const voiceDemo=!!document.documentElement?.hasAttribute('data-presque')||new URLSearchParams(globalThis.location?.search||'').get('element')==='VOX-01'
+const shelfItems=[['presque','VOX-01','Voice','Presque','Two French voices reason, remember and disagree.','Speech amplitude'],...items]
+const makers={presque:mountPresque,percussion:mountPercussion,space:mountSpace,matter:mountMatter,series:mountSeries}
+const catalog=new Map(shelfItems.map(t=>[t[1],t])),order=['WAV-01','FRQ-05','VOX-01','SPC-01','MEC-07','FLD-04','SEQ-03','PM-01','MEC-03','PHY-04','WAV-08','PRT-01','MEC-01','SIG-10']
 const list=[...order.map(i=>catalog.get(i)),...items.filter(t=>!order.includes(t[1]))]
+family.add(new Option('Beats','beats'))
 family.add(new Option('Spectral','spectral'))
 family.add(new Option('Chaotic','chaotic'))
-for(const f of new Set(items.map(t=>t[2])))family.add(new Option(f,f))
+for(const f of new Set(shelfItems.map(t=>t[2])))family.add(new Option(f,f))
 const previews=new Map()
 function thumbnail(parent,id){
  const key=paper+':'+id
@@ -55,7 +68,7 @@ function mount(parent,id,thumb=false){
 }
 function shelf(){ family.options[0].textContent=innerWidth<750?'All':'All families'
  tray.replaceChildren()
- const all=filterShelf(list,family.value,spectralAssignments,chaoticAssignments),n=Math.max(2,Math.floor(tray.clientWidth/(innerWidth<750?89:123))),pages=Math.ceil(all.length/n)
+ const all=family.value==='beats'?[catalog.get('SEQ-03'),catalog.get('PM-01')]:filterShelf(list,family.value,spectralAssignments,chaoticAssignments),n=Math.max(2,Math.floor(tray.clientWidth/(innerWidth<750?89:123))),pages=Math.ceil(all.length/n)
  page=(page+pages)%pages;$('total').textContent=all.length
  $('next').disabled=$('prev').disabled=pages<=1
  all.slice(page*n,page*n+n).forEach(t=>{
@@ -99,13 +112,52 @@ stage.onpointerdown=e=>{if(e.target!==stage&&e.target!==world)return;choose(null
 function pinch(){const [[a,b],[c,d]]=touches.values();return [(a+c)/2,(b+d)/2-stage.offsetTop,Math.max(1,Math.hypot(a-c,b-d))]}
 stage.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let a=touches.size===2&&pinch();touches.set(e.pointerId,[e.clientX,e.clientY]);if(a){let b=pinch();zoom(z*b[2]/a[2],a[0],a[1]);x+=b[0]-a[0];y+=b[1]-a[1]}else{x+=e.clientX-p[0];y+=e.clientY-p[1]}project()}
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>touches.delete(e.pointerId)
-const layout=innerWidth<750?'small':'large',key='sf.canvas.prism.r1.'+layout
+const layout=innerWidth<750?'small':'large',key=(voiceDemo?'sf.canvas.presque.03.':'sf.canvas.prism.r1.')+layout
 const mixer=masterControls({before,persist})
+const desk=mixPanel({$,el,before,persist,mixer,choose,thumbnail,all:()=>units,selected:()=>focus})
+const beats=beatControls({el,slider,action,before,persist,arrange,connect,update,all:()=>units,rerender,listen:()=>sound&&running,
+ addKit(u){const kit=neighbor(u,'PM-01');connect(kit,u.id,u,0,true);choose(kit);fit()},
+ addSource(u){const source=neighbor(u,'SEQ-03');connect(u,source.id,source,0,true);rerender(u);fit()}})
+function rerender(u){
+ u.refreshKits?.()
+ controls(u,u.quick,true)
+ if(u.expanded&&!u.fxOpen)inspect(u)
+ arrange()
+}
+function bindKit(u){
+ if(u.id!=='PM-01')return
+ u.host.linked=!!u.input
+ const d=u.input?.api.bank?.data
+ if(d){
+  d.slots.forEach((v,i)=>{if(v)u.api.kit(i)})
+  u.api.bind(d.current,d.slots[d.current].length)
+ }
+}
+function attachBank(u){
+ const b=u.api.bank
+ const targets=()=>units.filter(t=>t.input===u&&t.id==='PM-01')
+ u.host.pulse=e=>{
+  for(const t of units)if(t.input===u){
+   if(t.id==='PM-01')t.api.pulse(e)
+   else if(t.api.bank&&t.inputRing===e.i)t.api.bank.external(e.delay)
+  }
+ }
+ u.host.cancelPulses=()=>targets().forEach(t=>t.api.cancel())
+ u.host.copyKit=(from,to)=>targets().forEach(t=>t.api.copy(from,to))
+ u.host.clearKit=i=>targets().forEach(t=>t.api.clear(i))
+ u.host.patternChanged=changed=>{
+  u.showPatterns?.()
+  if(!changed)return
+  rerender(u)
+  for(const t of targets())bindKit(t)
+  for(const t of units)if(t.face===1)t.refreshInfo()
+ }
+}
 const snapshot=()=>serializeComposition({paper,x,y,z,units,master:mixer.values})
 function persist(){clearTimeout(clock);clock=setTimeout(()=>{try{localStorage.setItem(key,snapshot())}catch{$('hint').textContent='Use File to save a copy'}},280)}
 function before(){history.push(snapshot());if(history.length>35)history.shift();future=[];buttons()}
-function buttons(){$('launch').disabled=!units.length;$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
-function choose(u){focus=u;units.forEach(v=>{v.box.classList.toggle('selected',u===v);v.box.style.zIndex=u===v?1:0})}
+function buttons(){desk.sync();$('launch').disabled=!units.length;$('undo').disabled=!history.length;$('redo').disabled=!future.length;$('count').textContent=String(units.length).padStart(2,'0')+' ELEMENT'+(units.length===1?'':'S');$('empty').hidden=!!units.length}
+function choose(u){focus=u;desk.highlight();units.forEach(v=>{v.box.classList.toggle('selected',u===v);v.box.style.zIndex=u===v?1:0})}
 function position(u){Object.assign(u.box.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px'});u.box.style.setProperty('--height',u.h+'px');u.box.style.setProperty('--depth',(u.w-2)/Math.sqrt(12)+'px')}
 function update(u){
  if(isSequencer(u.id)){
@@ -116,6 +168,7 @@ function update(u){
   for(const target of units)if(target.input===u)target.applyGain()
   return
  }
+ if(u.id==='PM-01')u.host.kitMuted=u.muted
  if(!running||!sound||u.muted)u.host.lastPitchTime=null
  u.host.spectralSpeed=u.speed;u.host.chaoticSpeed=u.speed;u.host.pitchRatio=jiIntervals.find(q=>q.label===u.ratio).mult;u.applyGain();u.api.rate(u.speed);u.api.sound(sound&&!u.muted);u.api.play(running)
  u.syncVolume(sound)
@@ -124,7 +177,7 @@ function update(u){
 function transport(){
  for(const [id,k,name] of [['play',running?'pause':'play',running?'Pause':'Play'],['listen',sound?'sound':'off',sound?'Sound on':'Sound off']]){
  $(id).innerHTML=icon(k);$(id).title=name;$(id).setAttribute('aria-label',name)}
- $('listen').classList.toggle('on',sound);mixer.monitor(sound&&running);units.forEach(update)
+ $('listen').classList.toggle('on',sound);mixer.monitor(sound&&running);monitorReturns(sound&&running);units.forEach(update)
 }
 $('play').onclick=()=>{running=!running;transport()}
 $('listen').onclick=async()=>{if(!sound){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{await sharedAudio().resume()}catch{return alert('Enable audio in your browser and retry.')}running=true}sound=!sound;transport();}
@@ -137,6 +190,8 @@ function slider(parent,name,source,oninput){
 }
 function controls(u,box,quick=false){
  box.replaceChildren()
+ if(u.id==='VOX-01')return dialoguePanel(u,box,quick,{el,action,slider,persist,before})
+ if(u.id==='PM-01'){if(quick)beats.quick(u,box);else beats.kit(u,box);return}
  const root=u.host.shadowRoot,inputs=[...root.querySelectorAll('#behavior input,#behavior select')]
  const primary=inputs.filter(s=>s.type==='range').slice(0,2)
  for(const s of quick?primary:inputs.filter(s=>!primary.includes(s))){
@@ -178,6 +233,8 @@ function unfold(u,open){
 }
 function ringEditor(u,settings){
  const v=u.api.ring()
+ const velocity={min:0,max:100,step:1,value:v.velocity,format:n=>n+'%'}
+ slider(settings,'Velocity',velocity,n=>v.velocity=velocity.value=n)
  const grid=el(settings,'div','ringSteps')
  const length={min:25,max:400,step:5,format:n=>n+'%'}
  let index=0
@@ -186,14 +243,16 @@ function ringEditor(u,settings){
   draw()
  })
  field.parentElement.style.gridColumn='1 / -1'
+ const accent={min:0,max:100,step:1,value:100,format:n=>n+'%'}
+ const strength=slider(settings,'Step accent',accent,n=>{v.accents[index]=n/100;accent.value=n;draw()})
  const label=el(settings,'small','ringCaption')
  function select(i){
-  index=i;length.value=v.lengths[i];field.sync();draw()
+  index=i;length.value=v.lengths[i];accent.value=Math.round(v.accents[i]*100);strength.sync();field.sync();draw()
  }
  function draw(){
   for(const [i,b] of Array.from(grid.children).entries()){
    const hit=isHit(i,v.steps,v.hits,v.rotation)
-   b.className=hit?'hit':''
+   b.style.opacity=hit?.35+.65*v.accents[i]:1;b.className=hit?'hit':''
    b.setAttribute('aria-pressed',String(i===index))
    b.title='Step '+(i+1)+(hit?' · hit':' · rest')+' · '+v.lengths[i]+'%'
    b.setAttribute('aria-label',b.title)
@@ -207,7 +266,7 @@ function ringEditor(u,settings){
   select(Math.min(index,v.steps-1))
  }
  u.refreshSteps()
- el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · envelope'
+ el(settings,'small','ringCaption').textContent='Ring '+letters[u.api.state().params.voice]+' · envelope'
  for(const [k,max] of [['attack',1000],['decay',1000],['sustain',100],['release',2000]]){
   const src={min:0,max,value:v[k],step:k==='sustain'?1:5,format:n=>n+(k==='sustain'?'%':' ms')}
   slider(settings,k[0].toUpperCase()+k.slice(1),src,n=>v[k]=src.value=n)
@@ -219,7 +278,14 @@ function inspect(u){
   effectsPanel(u,{el,action,slider,before,persist,arrange,showDetails,pal})
   return
  }
- const settings=el(panel,'div','params');controls(u,settings)
+ const settings=el(panel,'div','params');controls(u,settings);if(u.api.bank)beats.patterns(u,settings)
+ if(u.id==='VOX-01'){
+  const tools=el(panel,'div','line')
+  const alt=action(tools,'Alternate',()=>u.api.jump('other'))
+  u.host.updateAlternate=()=>{alt.hidden=u.api.info().mode==='recorded'||u.api.info().scene>=0};u.host.updateAlternate()
+  action(tools,'Duplicate',()=>duplicate(u));action(tools,'Remove',()=>remove(u))
+  return
+ }
  const ring=u.id==='SEQ-03'?u.api.ring():null
  const tuning=ring??u
  if(ring)ringEditor(u,settings)
@@ -239,9 +305,9 @@ function inspect(u){
   u.refreshSteps()
  }
  for(const [k,l,min,max,step] of [['gain','Volume',0,100,1],['speed','Playback speed',.1,3,.05]]){
- if(k==='gain'&&isSequencer(u.id))continue
+ if(u.id==='PM-01'||k==='gain'&&isSequencer(u.id))continue
  if(ring&&k==='speed'){
-  el(settings,'small','ringCaption').textContent='Ring '+'ABC'[u.api.state().params.voice]+' · playback and pitch'
+  el(settings,'small','ringCaption').textContent='Ring '+letters[u.api.state().params.voice]+' · playback and pitch'
   slider(settings,l,{min,max,step,get value(){return ring.speed}},v=>u.api.ringSpeed(v))
   continue
  }
@@ -284,15 +350,22 @@ function inspect(u){
 }
 const stageShow=stageView(()=>units,pal,$('listen'),$('play'))
 $('launch').onclick=stageShow
-function relations(){units.forEach(u=>u.refreshInfo())}
+function relations(){units.forEach(u=>{bindKit(u);u.refreshInfo()
+ if(u.expanded&&(u.api.bank||u.id==='PM-01')&&!u.fxOpen)inspect(u)
+})}
 function neighbor(u,id){
  let left=u.x+u.w+22,top=u.y
  while(units.some(v=>Math.abs(v.x-left)<v.w-1&&Math.abs(v.y-top)<v.h-1))top+=u.h+18
  return create({id,x:left,y:top,w:u.w,h:u.h})
 }
 function add(u,id){before();const v=neighbor(u,id);choose(v);relations();fit();persist()}
-function connect(u,id,source,ring=0){
- before()
+function connect(u,id,source,ring=0,recorded=false){
+ if(!recorded)before()
+ if(u.api.bank&&source){
+  for(let t=source;t;t=t.input)if(t===u){alert('Choose a sequencer outside this trigger path.');return}
+ }
+ if(u.id==='PM-01')u.api.cancel()
+
  u.inputRing=ring
  let added=false
  u.input=id?(source||units.find(v=>v.id===id&&u!==v)):null
@@ -307,7 +380,10 @@ function engineGuide(u,engine){
  el(dialog,'h2').textContent=engine
  const spectral=engine==='Spectral Matter',chaotic=engine==='Chaotic Matter'
  const supported=spectral?spectralAssignments:chaotic?chaoticAssignments:null
- const steps=spectral?[
+ const steps=u.id==='PM-01'?[
+  'Use Connect to send every Euclidean ring to the corresponding kit voice. Tap a membrane to hear its voice. The speaker adjusts only that voice.',
+  'Choose a model and adjust its timbre, envelope and sample mix. Each pattern recalls all voices and mixer settings. Canvas FX and output level stay shared.'
+ ]:spectral?[
   'The engine follows the changing pitches, levels and noise of an analysed sound. Each object shapes a different part of that sound.',
   'On the Instrument face, choose VHS, Air, Friction, Cello or Trombone. Enable Sound, then move the two sliders below the drawing.',
   'Open Controls and shorten Freeze window to repeat a small region of the sound. Set it back to Full flow to hear the entire trajectory. Choose Classic under Material to switch engines.'
@@ -322,13 +398,13 @@ function engineGuide(u,engine){
  ]
  for(const line of steps)el(dialog,'p').textContent=line
  el(dialog,'div','caption').textContent='Compatible instruments'
- el(dialog,'p').textContent=supported?items.filter(t=>Object.hasOwn(supported,t[1])).map(t=>t[3]).join(' · '):'All '+items.length+' Canvas instruments'
+ el(dialog,'p').textContent=u.id==='PM-01'?'PM-01 · Percussive Matter':supported?items.filter(t=>Object.hasOwn(supported,t[1])).map(t=>t[3]).join(' · '):'All '+items.length+' Canvas instruments'
  action(dialog,'Return to '+u.name,()=>{dialog.close();u.flip(-1)}).className='accent'
  dialog.showModal()
 }
 function create(data){
  const u={w:354,h:364,gain:40,muted:false,speed:1,...data,input:null}
- if(![0,1,2].includes(u.inputRing))u.inputRing=0
+ if(!Number.isInteger(u.inputRing)||u.inputRing<0||u.inputRing>15)u.inputRing=0
  if(!jiIntervals.some(q=>q.label===u.ratio))u.ratio='1:1'
  u.name=catalog.get(u.id)[3];const box=u.box=el(world,'article');position(u)
  const bar=el(box,'div','bar'),frame=el(box,'div','frame')
@@ -343,7 +419,9 @@ function create(data){
   Object.assign(u,{speed:1,ratio:'1:1',driftSpeed:.1,driftAmplitude:0})
  }
  u.host=mount(frame,u.id)
- u.host.inputPitch=()=>u.input?.host.ringPitches?.[u.inputRing]??1
+ if(!isSequencer(u.id))u.host.strip=stripSettings(data.strip)
+ u.host.saveCamera=persist
+ u.host.inputPitch=()=>u.id==='PM-01'?1:u.input?.host.ringPitches?.[u.inputRing]??1
  initDrift(u);u.api=u.host.instrument;u.api.restore(u.state)
  if(spectralAssignments[u.id]){
   u.material=u.host.spectralMaterial=spectralMaterial(u.id,u.material);
@@ -353,12 +431,23 @@ function create(data){
   u.chaoticPreset=u.host.chaoticPreset=chaoticPreset(u.id,u.chaoticPreset,!!u.state);
   u.chaoticSeed=u.host.chaoticSeed=chaoticSeed(u.chaoticSeed);
  }
- if(!u.state){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
+ if(!u.state&&u.id!=='PM-01'){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
+ if(u.id==='VOX-01')enginePicker(u,heading,close)
  u.quick=el(frame,'div','quick');controls(u,u.quick,true)
+ if(u.api.bank){
+  attachBank(u)
+  beats.strip(u,el(frame,'div','beatStrip'))
+ }
+ if(u.id==='PM-01'){
+  u.host.refreshKit=()=>rerender(u)
+  u.host.editCamera=before
+ }
  // The compact material selector stays visible independently of Controls.
  // It uses the original footer height so diagrams keep their available space.
  const hasMaterial=spectralAssignments[u.id]||chaoticAssignments[u.id]
  const footer=el(frame,'div',hasMaterial?'withFX material-footer':'withFX')
+ if(u.id==='VOX-01')dialogueFooter(u,footer,{action})
+ if(u.id==='PM-01')mountKits(u,footer,{el,action,before,persist,listen:()=>sound&&running})
  if(spectralAssignments[u.id]){
   const label=el(footer,'label');label.textContent='Material';Object.assign(label.style,{display:'flex',alignItems:'center',gap:'4px',paddingLeft:'12px',minWidth:'0',flex:'1'});
   const select=el(label,'select');select.setAttribute('aria-label','Spectral material');Object.assign(select.style,{height:'30px',minWidth:'0',maxWidth:'100%',flex:'1',fontSize:'11px'});
@@ -397,6 +486,7 @@ function create(data){
  u.host.fxVersion=0
  u.fxOpen=!!data.fxOpen
  const fx=u.fxButton=action(footer,'FX',()=>disclose(true))
+
  fx.className='fxTab'
  fx.classList.toggle('fxActive',u.ensemble.enabled||u.delay.enabled)
  fx.setAttribute('aria-label','FX for '+u.name)
@@ -406,6 +496,10 @@ function create(data){
  toggle.innerHTML=icon('settings')+'Controls<span>⌄</span>'
  toggle.setAttribute('aria-label','Controls for '+u.name)
  u.panel=el(box,'section','details');u.panel.setAttribute('aria-label',u.name+' parameters')
+ if(u.id==='VOX-01')u.host.rebuildPresque=()=>{
+  desk.sync();u.fxOpen=false;u.fxButton.hidden=u.api.info().mode==='device'
+  controls(u,u.quick,true);unfold(u,u.expanded);arrange()
+ }
  mountFaces(u,bar,frame,{before,persist,update,arrange,choose,showDetails,catalog,connect,add,engineGuide,all:()=>units,pal,stage:stageShow})
  box.append(u.panel)
  unfold(u,u.expanded)
@@ -413,22 +507,25 @@ function create(data){
  box.addEventListener('pointerdown',e=>{choose(u);if(e.composedPath().includes(u.host))before()},true)
  box.addEventListener('pointerup',persist)
  for(const target of [bar,heading,size])target.onpointerdown=e=>{
- if(e.target.closest('button'))return
+ if(e.target.closest('button,select'))return
  before();const {x:a,y:b,w,h}=u
  gesture(e,m=>{let dx=(m.clientX-e.clientX)/z,dy=(m.clientY-e.clientY)/z
  if(target!==size){u.x=a+dx;u.y=b+dy}else{u.w=clamp(w+dx,290,1300);u.h=clamp(h+dy,245,1100)}
  position(u);if(target===size&&u.face===1)u.measureInfo();u.box.style.top=(u.y+u.shift)+'px'},()=>{arrange();persist()})}
- units.push(u);arrange();update(u);buttons();return u
+ units.push(u);arrange();buttons();update(u);return u
 }
 function insert(id,at){
  before();hand(false);const touch=stage.clientWidth<600
  if(!at&&z<.7)zoom(.88)
  const a=at||[(cx()-x)/z,(cy()-y)/z],w=touch?310:354,h=touch?310:364
- let left=a[0]-w/2,top=a[1]-h/2;if(!at){while(units.some(v=>Math.abs(v.x-left)<16&&Math.abs(v.y-top)<16)){left+=32;top+=44}}top=Math.max(top,(5-y)/z);const u=create({id,x:left,y:top,w,h});choose(u);relations();persist()
+ let left=a[0]-w/2,top=a[1]-h/2;if(!at){while(units.some(v=>Math.abs(v.x-left)<16&&Math.abs(v.y-top)<16)){left+=32;top+=44}}top=Math.max(top,(5-y)/z);const u=create({id,x:left,y:top,w,h,...id==='VOX-01'?{gain:82}:{}});choose(u);relations();persist()
 }
-function duplicate(u){before();const v=create({...record(u),x:u.x+42,y:u.y+48});v.input=u.input;choose(v);relations();persist()}
-function remove(u){before();u.api.stop();u.box.remove();units=units.filter(v=>v!==u);for(const v of units)if(v.input===u)v.input=null;units.forEach((v,i)=>v.box.querySelector('.num').textContent=String(i+1).padStart(2,'0'));relations();choose(null);arrange();buttons();persist()}
-function reset(){choose(null);units.forEach(u=>u.api.stop());units=[];world.replaceChildren();buttons()}
+function duplicate(u){before();const v=create({...record(u),x:u.x+42,y:u.y+48});v.input=u.input;bindKit(v);choose(v);relations();persist()}
+function retire(u){
+ u.api.stop();u.host.stripGraph?.close()
+}
+function remove(u){before();retire(u);u.box.remove();units=units.filter(v=>v!==u);for(const v of units)if(v.input===u){v.input=null;v.api.cancel?.();v.applyGain()}units.forEach((v,i)=>v.box.querySelector('.num').textContent=String(i+1).padStart(2,'0'));relations();choose(null);arrange();buttons();persist()}
+function reset(){choose(null);units.forEach(retire);clearReturns();units=[];world.replaceChildren();buttons()}
 function example(){
  reset()
  const trio=[
@@ -453,7 +550,13 @@ function restore(data){
  reset();mixer.restore(a.master);shelf();x=a.x;y=a.y;z=a.z;a.units.forEach(create)
  a.units.forEach(({source},i)=>{
   const driver=units[source]
-  if(Number.isInteger(source)&&source!==i&&!isSequencer(units[i].id)&&(isSequencer(driver?.id)||driver?.id==='WAV-01')){
+  if(!Number.isInteger(source)||source===i||!driver)return
+  if(units[i].api.bank||units[i].id==='PM-01'){
+   if(!driver.api.bank)return
+   for(let t=driver;t;t=t.input)if(t===units[i])return
+   units[i].input=driver;return
+  }
+  if(!isSequencer(units[i].id)&&(isSequencer(driver.id)||driver.id==='WAV-01')){
    units[i].input=driver
    if(driver.id==='SEQ-02'&&units[i].inputRing>1)units[i].inputRing=0
   }
@@ -466,7 +569,8 @@ $('undo').onclick=()=>travel(history,future);$('redo').onclick=()=>travel(future
 $('file').onclick=()=>{$('menu').hidden=!$('menu').hidden}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#file'))$('menu').hidden=true})
 $('menu').onclick=()=>$('menu').hidden=true
-$('clear').onclick=()=>{before();reset();fit()};$('demo').onclick=()=>{before();example()}
+$('clear').onclick=()=>{before();reset();fit()};$('demo').onclick=()=>{before();openOlive(true)}
+action($('menu'),'Original trio',()=>{before();example()})
 const spectralDemo=action($('menu'),'Spectral Matter demo',()=>{
  before();reset();sound=false;running=true;
  const ids=['SPC-01','SPC-09','MEC-07','PHY-07'];
@@ -484,7 +588,7 @@ $('save').onclick=()=>{let a=document.createElement('a');a.download='Semaforms-c
 $('load').onclick=()=>$('json').click()
 $('json').onchange=async e=>{const f=e.target.files[0];if(!f)return;const backup=snapshot();try{before();sound=false;restore(await f.text());transport();fit()}catch{restore(backup);transport();alert('Unable to open this composition.')}e.target.value=''}
 addEventListener('keydown',e=>{
- if($('engineGuide').open||$('performance').open||$('recBox').open||$('editor').open||$('guide').open||e.target.matches('input,select')||e.target.matches('button')&&e.key===' ')return
+ if($('kitLibrary').open||$('engineGuide').open||$('performance').open||$('recBox').open||$('editor').open||$('guide').open||e.target.matches('input,select,textarea')||e.target.matches('button')&&e.key===' ')return
  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey
  if(mod&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  else if(mod&&k==='d'&&focus){e.preventDefault();duplicate(focus)}
@@ -496,11 +600,45 @@ addEventListener('keydown',e=>{
 })
 addEventListener('resize',()=>{shelf();fit()})
 
-initThemes({
+const useOlive=initThemes({
   $, setPalette(colours,isPaper){activePalette=colours;paper=isPaper},
-  getUnits:()=>units, redrawShelf:shelf, invalidatePreviews:()=>previews.clear()
+  getUnits:()=>units, redrawShelf:shelf, invalidatePreviews:()=>{previews.clear();desk.refresh()}
 })
 hand(false);transport()
+function percussionDemo(){
+ reset()
+ const small=stage.clientWidth<720
+ const seq=create({id:'SEQ-03',x:0,y:0,w:366,h:436})
+ const kit=create({id:'PM-01',x:small?0:388,y:small?458:0,w:366,h:436,gain:62})
+ kit.input=seq
+ const b=seq.api.bank,d=b.data
+ const variants=[
+  [[4,16,0,1],[3,16,2,1],[7,16,1,1]],
+  [[3,16,0,1],[2,16,4,1],[5,12,1,1]],
+  [[5,16,0,1],[3,12,3,1],[9,16,0,1.5]],
+  [[2,16,0,1],[5,16,1,1.5],[3,8,2,2]]
+ ]
+ for(const [i,lanes] of variants.entries()){
+  d.slots[i]=lanes.map(([hits,steps,rotation,speed])=>ringSettings({hits,steps,rotation,speed}))
+  if(i)kit.api.copy(0,i)
+ }
+ d.names.splice(0,4,'Core','Gaps','Drift','Fill')
+ d.pool=[0,1,2,3];d.chain=[0,0,1,2,0,1,2,3];d.mode='Chain'
+ Object.assign(kit.api.kit(1)[1],{id:'5B',rev:37,vol:45})
+ Object.assign(kit.api.kit(2)[2],{id:'4C',instability:47,pan:30})
+ Object.assign(kit.api.kit(3)[1],{id:'6B',instability:60,matter:35})
+ const state=seq.api.state()
+ state.params.voices=d.slots[0];state.params.bpm=94
+ seq.api.restore(state);seq.api.rewind();update(seq);rerender(seq);relations();fit();persist()
+}
+action($('menu'),'Percussive Matter demo',()=>{before();sound=false;transport();percussionDemo()})
+action($('menu'),'Triptych beat loop demo',()=>{
+ before();sound=false;running=false;transport();
+ restore(JSON.stringify(makeTriptychComposition()));
+ // Hold all three clocks at zero so enabling Sound starts the full groove together.
+ units.filter(u=>u.id==='SEQ-03').forEach(u=>u.api.rewind());
+ transport();fit();persist()
+})
 function prismDemo(){
  reset()
  const small=stage.clientWidth<750
@@ -520,13 +658,27 @@ function openRidgeAndRibbon(){
 action($('menu'),'Ridge and Ribbon',()=>{
  before();sound=false;transport();openRidgeAndRibbon()
 })
+function openOlive(explicit=false){
+ sound=false;running=true;transport()
+ useOlive(explicit)
+ restore(JSON.stringify(makeOlive()))
+ fit()
+}
+function openPresque(){
+ sound=false;running=true;transport();reset();shelf()
+ mixer.restore({volume:80,drive:0})
+ const small=stage.clientWidth<520
+ const u=create({id:'VOX-01',x:0,y:0,w:small?342:438,h:small?328:375,gain:82,expanded:true})
+ choose(u);fit()
+}
+action($('menu'),'Presque · Voice',()=>{before();openPresque()})
 function openCanvas(){
  let stored
- try{stored=localStorage.getItem(key)??localStorage.getItem('sf.canvas.3'+layout)}catch{}
+ try{stored=localStorage.getItem(key)??(voiceDemo?null:localStorage.getItem('sf.canvas.3'+layout))}catch{}
  if(stored!=null){
   try{restore(stored);return}catch{}
  }
- openRidgeAndRibbon()
+ if(voiceDemo)openPresque();else openOlive()
 }
 openCanvas()
 

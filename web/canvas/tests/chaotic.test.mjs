@@ -13,7 +13,7 @@ test('four independent hosts, unchanged family membership and Spectral filter',(
  assert.equal(MAX_CHAOTIC_VOICES,4);assert.deepEqual(Object.keys(chaoticAssignments),Object.keys(def));
  assert.deepEqual(filterShelf(items,'chaotic',spectralAssignments,chaoticAssignments),items.filter(t=>Object.hasOwn(def,t[1])));
  assert.equal(filterShelf(items,'spectral',spectralAssignments,chaoticAssignments).length,10);
- assert.equal(items.length,74);assert.ok(Object.keys(def).every(id=>!Object.hasOwn(spectralAssignments,id)));
+ assert.equal(items.length,75);assert.ok(Object.keys(def).every(id=>!Object.hasOwn(spectralAssignments,id)));
  for(const [id,choices] of Object.entries(chaoticAssignments)){
   assert.equal(chaoticPreset(id),choices[0]);assert.equal(chaoticPreset(id,undefined,true),'legacy');assert.equal(chaoticPreset(id,'legacy'),'legacy');
   for(const choice of choices){assert.ok(chaoticPresets[choice]);assert.equal(chaoticPreset(id,choice,true),choice)}
@@ -53,7 +53,7 @@ test('control extremes and drift ratios remain finite and bounded',()=>{
 });
 test('generated worklet registration, actual DSP output and shutdown',()=>{
  let Proc;class Base{constructor(){this.port={onmessage:null,postMessage(){}}}}
- const ctx=vm.createContext({AudioWorkletProcessor:Base,sampleRate:48000,registerProcessor:(name,p)=>{assert.equal(name,'semaforms-chaotic-matter');Proc=p}});
+ const ctx=vm.createContext({AudioWorkletProcessor:Base,sampleRate:48000,registerProcessor:(name,p)=>{if(name==='semaforms-chaotic-matter')Proc=p;else assert.equal(name,'sf-linked-peak')}});
  const src=readFileSync(new URL('../chaotic-worklet.js',import.meta.url),'utf8');
  vm.runInContext(src,ctx);
  const p=new Proc({processorOptions:{params:chaoticSettings('WAV-08',def['WAV-08'],null,1,1,'coil',137)}});

@@ -18,7 +18,7 @@ The local launcher is for Apple Silicon. It is an unsigned development build. Ac
 - [Voice controls](../canvas/src/ui/dialogue.js) · [Web Audio processing](../canvas/src/audio/dialogue.js) · [18 mono recordings](../canvas/src/audio/takes.js)
 - [Mac launcher](Presque.command) · [Local service and model adapters](runtime/)
 
-The public Canvas snapshot is an earlier release. These modules accompany the hosted VOX-01 element. The Mac ZIP includes a standalone Canvas with uncompressed dialogue recordings and the local service. No saved Sound profiles or neural model weights are bundled.
+The [Canvas source](../canvas/) includes the same VOX-01 playback and mixer as the 2 January 2027 browser release. Mac Studio 03 remains a separate download with its own Canvas build. The Mac ZIP includes a standalone Canvas with uncompressed dialogue recordings and the local service. No saved Sound profiles or neural model weights are bundled.
 
 Third-party models have separate terms. The [Mistral Voxtral weights](https://huggingface.co/mistralai/Voxtral-4B-TTS-2603) and [MLX conversion](https://huggingface.co/mlx-community/Voxtral-4B-TTS-2603-mlx-4bit) are for noncommercial evaluation under CC BY-NC 4.0. See [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) and its [voice collection](https://huggingface.co/kyutai/tts-voices) for other presets. Check applicable terms before public performance.
 

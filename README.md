@@ -8,15 +8,17 @@ A graphical language for audiovisual instruments by Gritcorp.
 
 [Play Presque](https://zya.is/semaforms/canvas/?element=VOX-01) · [Voice sources and Mac download](web/presque/)
 
-## Browser collection · v0.2.0
+## Browser collection
 
 - [Gallery v1](web/v1.html) contains 144 studies in seven families, with interactive controls and JUCE source previews.
 - [Gallery v2](web/v2.html) adds 74 audiovisual studies with 3D geometry, particles, physical simulations and sound. Choose Explore to change a study or Downloads to save a standalone set.
-- [Infinite Canvas](web/canvas/index.html) lets you compose with the 74 v2 elements. Drag an element from the toolbar, switch on sound, then open Controls below its drawing. Several panels can stay open together.
+- [Infinite Canvas](web/canvas/index.html) brings the 74 v2 studies together with Percussive Matter and Presque. Add any of the 76 elements from the shelf.
 
-### Canvas · Prism r1.1
+### Canvas · 2 January 2027
 
-Each of the 74 instruments has three faces. Open Visuals from the left corner or Information from the right. **GitHub ↗** in the manual opens the element’s definition in the library. Use the wave button to return to the instrument.
+[Play Canvas](https://zya.is/semaforms/canvas/) and enable **Sound** for the opening 808 pattern. Add **Presque** and open **Mixer** beside Drive. Try bringing the kit down by 6 dB while the two voices speak. The sequencer controls the kit, so this composition has two audio channels.
+
+Open Visuals from the left corner of an element or Information from the right. **GitHub ↗** in the manual opens the corresponding source. Use the wave button to return to the instrument.
 
 [Canvas guide and build](web/canvas/README.md) · [Prism controls](web/canvas/PRISM.md) · [Spectral Matter](web/canvas/SPECTRAL-MATTER.md) · [Chaotic Matter](web/canvas/CHAOTIC-MATTER.md) · [Material credits](THIRD_PARTY_NOTICES.md)
 

@@ -1,3 +1,5 @@
+import { orbitDrag } from '../core/orbit.js';
+import { createPatterns, validRings, letters } from '../core/patterns.js';
 import { ringPitch } from '../core/tuning.js';
 import { isSequencer, controlSignal, ringSettings } from '../core/performance.js';
 import { createSound } from '../audio/engine.js';
@@ -17,7 +19,7 @@ const studies=[
 {id:'SPC-01',family:'spectrum',title:'Spectral Ridge',depth:'Age of spectrum',axes:'X · log frequency / Y · level / Z · age',description:'A logarithmic spectral waterfall. The crest follows a moving fundamental; harmonics share its trajectory. Change history length without changing the present-day spectrum or its frequency calibration.',defaults:{history:5,speed:.23,center:2.7,range:2.0,width:.14,harm:.48},controls:[R('history','History depth',.6,9,.2,' s',1),R('speed','Sweep rate',.05,.8,.01,' Hz',2),R('center','Sweep centre',1,5,.05,' oct',2),R('range','Sweep excursion',0,2.5,.05,' oct',2),R('width','Peak bandwidth',.06,.5,.01,' oct',2),R('harm','Harmonic energy',0,.95,.01,'',2)]},
 {id:'SPC-09',family:'spectrum',title:'Partial Trails',depth:'Age of tracked partial',axes:'X · log frequency / Y · level / Z · age',description:'Six resolved partials travel through frequency and level over time. Their histories keep identity independent of where the peaks move. Select one partial to examine its detuning and decay against the rest.',defaults:{history:5,fund:110,drift:120,stretch:4,selected:1},controls:[R('history','History depth',.8,9,.2,' s',1),R('fund','Fundamental',55,220,1,' Hz'),R('drift','Pitch drift',0,300,5,' ct'),R('stretch','Inharmonic stretch',0,12,.1,' %',1),S('selected','Tracked partial',[['1','01 / fundamental'],['2','02'],['3','03'],['4','04'],['5','05'],['6','06']])]},
 {id:'SEQ-02',family:'time',title:'Multiple Playheads',depth:'Independent clock lanes',axes:'X · beat / Y · pitch / Z · head identity',description:'Independent reading heads occupy separate depth lanes on a shared beat scale. Each uses its own loop length, speed and direction. Equal-speed 4-beat forward and 3-beat reverse loops realign every 12 beats.',defaults:{bpm:108,lenA:4,lenB:3,speedA:1,speedB:1,dirA:'1',dirB:'-1',edit:'A',duration:.55,patA:[1,0,1,1,0,0,0,0],patB:[1,1,0,0,0,0,0,0]},controls:[R('bpm','Tempo',40,200,1,' BPM'),R('lenA','A / loop length',2,8,1,' beats'),R('speedA','A / rate',.25,2,.25,'×',2),S('dirA','A / direction',[['1','Forward'],['-1','Reverse']]),R('lenB','B / loop length',2,8,1,' beats'),R('speedB','B / rate',.25,2,.25,'×',2),S('dirB','B / direction',[['1','Forward'],['-1','Reverse']]),S('edit','Edit lane',[['A','A / first clock'],['B','B / second clock']]),R('duration','Event duration',.15,.95,.05,' beats',2)]},
-{id:'SEQ-03',family:'time',title:'Euclidean Rings',depth:'Rhythmic voice / lane',axes:'Angle · cyclic step / Z · voice',description:'Three independent Euclidean patterns occupy parallel rings. Angular position is cycle phase; depth separates voices. A shared step pulse exposes coincidences, different cycle lengths and the effect of rotating a pattern.',defaults:{bpm:112,voice:'0',voices:[{steps:16,hits:5,rotation:0},{steps:12,hits:5,rotation:2},{steps:9,hits:4,rotation:1}]},controls:[R('bpm','Tempo',40,200,1,' BPM'),S('voice','Edit voice',[['0','A / near'],['1','B / middle'],['2','C / far']]),R('steps','Steps',3,24,1),R('hits','Pulses',0,24,1),R('rotation','Rotation',0,23,1)]}
+{id:'SEQ-03',family:'time',title:'Euclidean Rings',depth:'Rhythmic voice / lane',axes:'Angle · cyclic step / Z · voice',description:'One to sixteen rings share a clock. Each pattern recalls all rings and the sounds of each connected Percussive Matter kit. Angular position is cycle phase; depth separates voices. A shared step pulse exposes coincidences, different cycle lengths and the effect of rotating a pattern.',defaults:{bpm:112,voice:'0',voices:[{steps:16,hits:5,rotation:0},{steps:12,hits:5,rotation:2},{steps:9,hits:4,rotation:1}]},controls:[R('bpm','Tempo',40,200,1,' BPM'),S('voice','Edit voice',[['0','A / near'],['1','B / middle'],['2','C / far']]),R('steps','Steps',1,32,1),R('hits','Pulses',0,32,1),R('rotation','Rotation',0,31,1)]}
 ];
 const sketches=[
 /* SK-01 */ ['Signature','Harmonics',2,16,7,'Excursion',65,'Lift a voice contour away from five reference rings.'],
@@ -94,7 +96,7 @@ function display(c,v){return fmt(v,c.digits||0)+(c.unit||'')}
 function updateControls(){for(const c of current().controls){const el=$('param-'+c.key);if(!el)continue;const v=val(c);if(idx===5&&c.key==='hits')el.max=val({key:'steps'});if(idx===5&&c.key==='rotation')el.max=val({key:'steps'})-1;el.value=v;if(!c.options)$('value-'+c.key).textContent=display(c,v);el.disabled=held}if(idx===0){$('excite').disabled=held;$('param-interval').disabled=held||current().p.mode==='single'}if(idx===4)renderSteps();}
 function buildControls(){const b=$('behavior');b.innerHTML='';for(const c of current().controls){const wrap=document.createElement('div');wrap.className='control';const lab=document.createElement('label');lab.htmlFor='param-'+c.key;lab.textContent=c.label;wrap.append(lab);let el;if(c.options){el=document.createElement('select');for(const [v,t] of c.options){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}}else{el=document.createElement('input');el.type='range';el.min=c.min;el.max=c.max;el.step=c.step;const out=document.createElement('output');out.id='value-'+c.key;lab.append(out)}el.id='param-'+c.key;el.addEventListener('input',()=>{setVal(c,c.options?el.value:Number(el.value));updateControls()});wrap.append(el);b.append(wrap)}if(idx===0){const box=document.createElement('div');box.className='control';box.innerHTML='<button class="full" id="excite">Send impulse</button>';b.append(box);$('excite').onclick=()=>{impulses.push(time);impulses=impulses.filter(v=>v>time-15)}}if(idx===4){const box=document.createElement('div');box.className='control';box.innerHTML='<label>Event onsets</label><div class="steps" id="steps"></div><p class="note">Toggle a beat to add or remove an onset.</p>';b.append(box)}updateControls()}
 function renderSteps(){const box=$('steps');if(!box)return;const p=current().p,k=p.edit,n=p['len'+k],pat=p['pat'+k];if(box.dataset.key!==k+n){box.replaceChildren();box.dataset.key=k+n;for(let i=0;i<n;i++){const btn=document.createElement('button');btn.textContent=i+1;btn.dataset.beat=i;btn.onclick=()=>{if(!held){pat[i]=1-pat[i];renderSteps()}};box.append(btn)}}[...box.children].forEach((btn,i)=>{btn.dataset.on=!!pat[i];btn.setAttribute('aria-pressed',!!pat[i]);btn.setAttribute('aria-label','Lane '+k+' beat '+(i+1));btn.disabled=held;btn.dataset.now=Math.floor(headPhase(p,k,held?holdTime:time))===i})}
-function navigate(i){idx=i;const s=current();held=false;shadow.querySelectorAll('.study').forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-current',i===j?'true':'false')});$('sceneID').textContent=s.id+' / '+s.family.toUpperCase();$('sceneTitle').textContent=s.title;$('depthMeaning').textContent=s.depth;$('axisHint').textContent=s.axes;$('description').textContent=s.description;Object.assign(camera,baseView());buildControls();syncCam();syncTransport();canvas.setAttribute('aria-label',s.title+'; '+s.axes+'; drag to orbit, wheel or pinch to zoom, arrow keys to rotate.')}
+function navigate(i){idx=i;const s=current();held=false;shadow.querySelectorAll('.study').forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-current',i===j?'true':'false')});$('sceneID').textContent=s.id+' / '+s.family.toUpperCase();$('sceneTitle').textContent=s.title;$('depthMeaning').textContent=s.depth;$('axisHint').textContent=s.axes;$('description').textContent=s.description;orbit.stop();Object.assign(camera,baseView());buildControls();syncCam();syncTransport();canvas.setAttribute('aria-label',s.title+'; '+s.axes+'; drag to orbit, wheel or pinch to zoom, arrow keys to rotate.')}
 let oldFamily='';studies.forEach((s,i)=>{if(s.family!==oldFamily){const h=document.createElement('div');h.className='nav-label';h.textContent=s.family.toUpperCase();$('nav').append(h);oldFamily=s.family}const b=document.createElement('button');b.className='study';b.innerHTML='<code>'+s.id+'</code><span>'+s.title+'</span>';b.onclick=()=>navigate(i);$('nav').append(b)});const source=document.createElement('div');source.className='source';source.innerHTML='R04.1 / design studies<br><a href="https://github.com/GritCorp/semaforms-library" target="_blank" rel="noopener">Public library ↗</a>'; $('nav').append(source);
 function syncTransport(){$('play').textContent=playing?'Pause':'Play';$('play').setAttribute('aria-pressed',playing);$('hold').textContent=held?'Release':'Hold';$('hold').setAttribute('aria-pressed',held);$('status').classList.toggle('is-held',held);$('status').lastElementChild.textContent=held?'HELD':playing?'LIVE':'PAUSED';[['slower',.5],['normal',1],['faster',2]].forEach(([id,v])=>$(id).setAttribute('aria-pressed',rate===v));$('resetScene').disabled=held}
 $('play').onclick=()=>{playing=!playing;syncTransport()};
@@ -104,14 +106,10 @@ for(const [id,v] of [['slower',.5],['normal',1],['faster',2]])$(id).onclick=()=>
 $('resetScene').onclick=()=>{current().p=clone(current().defaults);buildControls()};
 $('theme').onclick=()=>{theme=theme==='night'?'paper':'night';root.dataset.theme=theme;$('theme').textContent=theme==='night'?'Paper':'Night';readTheme()};
 function syncCam(){camera.yaw=mod(camera.yaw+180,360)-180;camera.pitch=clamp(camera.pitch,-80,85);camera.zoom=clamp(camera.zoom,.55,2.3);for(const [id,key,suf] of [['azimuth','yaw','°'],['elevation','pitch','°'],['zoom','zoom','×']]){$(id).value=camera[key];$(id+'Value').textContent=fmt(camera[key],id==='zoom'?2:0)+suf}$('projection').value=camera.projection;$('cameraStatus').textContent=camera.projection==='ortho'?'ORTHOGRAPHIC':'PERSPECTIVE';shadow.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='front'?Math.abs(camera.yaw)<1&&Math.abs(camera.pitch)<1:b.dataset.view==='top'?camera.pitch>83:Math.abs(camera.yaw-baseView().yaw)<1&&Math.abs(camera.pitch-baseView().pitch)<1))}
-for(const [id,k] of [['azimuth','yaw'],['elevation','pitch'],['zoom','zoom']])$(id).oninput=e=>{camera[k]=Number(e.target.value);syncCam()};$('projection').onchange=e=>{camera.projection=e.target.value;syncCam()};$('resetCam').onclick=()=>{Object.assign(camera,baseView());syncCam()};shadow.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{let view=b.dataset.view;Object.assign(camera,{yaw:view==='iso'?baseView().yaw:0,pitch:view==='iso'?baseView().pitch:view==='top'?85:0,panX:0,panY:0});syncCam()});
-let pointers=new Map(),gesture=null;
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});gesture=null});
-function midDist(){const a=[...pointers.values()];return a.length===2?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:null}
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId),dx=e.clientX-old.x,dy=e.clientY-old.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const m=midDist();if(gesture&&gesture.d>0){camera.zoom*=m.d/gesture.d;camera.panX+=m.x-gesture.x;camera.panY+=m.y-gesture.y}gesture=m}else if(pointers.size===1){if(e.shiftKey||e.buttons===2){camera.panX+=dx;camera.panY+=dy}else{camera.yaw-=dx*.38;camera.pitch+=dy*.35}}syncCam()});
-function endPointer(e){pointers.delete(e.pointerId);gesture=null}
-canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{if(mini)return;e.preventDefault();camera.zoom*=Math.exp(-e.deltaY*.0012);syncCam()},{passive:false});
-canvas.addEventListener('keydown',e=>{const dir={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(dir){e.preventDefault();if(e.shiftKey){camera.panX+=dir[0]*2;camera.panY-=dir[1]*2}else{camera.yaw+=dir[0];camera.pitch+=dir[1]}syncCam()}else if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();camera.zoom*=e.key==='-'?.9:1.1;syncCam()}});
+for(const [id,k] of [['azimuth','yaw'],['elevation','pitch'],['zoom','zoom']])$(id).oninput=e=>{orbit.stop();camera[k]=Number(e.target.value);syncCam()};$('projection').onchange=e=>{camera.projection=e.target.value;syncCam()};$('resetCam').onclick=()=>{orbit.stop();Object.assign(camera,baseView());syncCam()};shadow.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{orbit.stop();let view=b.dataset.view;Object.assign(camera,{yaw:view==='iso'?baseView().yaw:0,pitch:view==='iso'?baseView().pitch:view==='top'?85:0,panX:0,panY:0});syncCam()});
+const orbit=orbitDrag(canvas,camera,{pan:true,sync:syncCam,finish:()=>host.saveCamera?.()})
+canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{if(mini)return;e.preventDefault();camera.zoom*=Math.exp(-e.deltaY*.0012);syncCam()},{passive:false});
+canvas.addEventListener('keydown',e=>{const dir={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(dir){orbit.stop();e.preventDefault();if(e.shiftKey){camera.panX+=dir[0]*2;camera.panY-=dir[1]*2}else{camera.yaw+=dir[0];camera.pitch+=dir[1]}syncCam()}else if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();camera.zoom*=e.key==='-'?.9:1.1;syncCam()}});
 /* A dependency-free 3D vector renderer. Every drawing primitive is in world
    coordinates; orbit and projection are applied only in project(). */
 let primitives=[], labels=[], transform=null;
@@ -237,25 +235,35 @@ function multiHeads(p,t){
 }
 function ringPt(a,r,z){return [Math.sin(a)*r,Math.cos(a)*r,z]}
 function euclidean(p,t){
- const C=themeColors,positions=p.voices.map((_,i)=>ringStep(p,t,i)),sel=+p.voice,zs=[1.36,0,-1.36],radius=1.25,shape=['square','diamond','circle'],names=['A','B','C'],headPts=[];
- for(let i=0;i<3;i++){const z=zs[i],v=p.voices[i],chosen=i===sel,col=chosen?C.active:C.muted,phase=mod(positions[i],v.steps),playingStep=Math.floor(phase),count=v.steps;
+ const C=themeColors,positions=p.voices.map((_,i)=>ringStep(p,t,i)),sel=+p.voice,zs=p.voices.map((_,i)=>p.voices.length===1?0:1.36-2.72*i/(p.voices.length-1)),radius=1.25,shape=['square','diamond','circle'],names=letters,headPts=[];
+ for(let i=0;i<p.voices.length;i++){const z=zs[i],v=p.voices[i],chosen=i===sel,col=chosen?C.active:C.muted,phase=mod(positions[i],v.steps),playingStep=Math.floor(phase),count=v.steps;
   const circle=[];for(let k=0;k<=100;k++)circle.push(ringPt(k/100*TAU,radius,z));path(circle,col,chosen?1.6:1,.7);
   const inside=[];for(let k=0;k<=100;k++)inside.push(ringPt(k/100*TAU,radius-.16,z));path(inside,C.rule,1,.4);
   line([0,0,z],[0,radius,z],C.rule,1,.7,[3,4]);point([0,0,z],col,3,1,'plus');
-  for(let j=0;j<count;j++){let a=j/count*TAU,h=isHit(j,count,v.hits,v.rotation),on=j===playingStep;line(ringPt(a,radius-.08,z),ringPt(a,radius+.045,z),col,1,h?.9:.35);point(ringPt(a,radius,z),h?col:C.dim,h?5:2.3,h?1:.6,h?shape[i]:'circle',!h);if(chosen&&(count<=12||j%4===0))label(ringPt(a,radius+.20,z),String(j+1),col)}
+  for(let j=0;j<count;j++){let a=j/count*TAU,h=isHit(j,count,v.hits,v.rotation)&&(v.accents?.[j]??1),on=j===playingStep;line(ringPt(a,radius-.08,z),ringPt(a,radius+.045,z),col,1,h?.9:.35);point(ringPt(a,radius,z),h?col:C.dim,h?3+2*h:2.3,h?.45+.55*h:.6,h?shape[i%3]:'circle',!h);if(chosen&&(count<=12||j%4===0))label(ringPt(a,radius+.20,z),String(j+1),col)}
   let a=phase/count*TAU,head=ringPt(a,radius,z);headPts.push(head);line([0,0,z],head,C.head,1.2,.75,null,1);point(head,C.head,6,1,'triangle',false,2);if(isHit(playingStep,count,v.hits,v.rotation)){point(ringPt(playingStep/count*TAU,radius,z),C.head,8,1,'circle',true,2)}
-  label([0,-radius-.27,z],names[i]+'  '+v.hits+'/'+v.steps,col);
+  if(chosen||p.voices.length<=5)label([0,-radius-.27,z],names[i]+'  '+v.hits+'/'+v.steps,col);
  }
  const hits=p.voices.map((v,i)=>isHit(mod(Math.floor(positions[i]),v.steps),v.steps,v.hits,v.rotation));
- for(let i=0;i<2;i++){line([0,0,zs[i]],[0,0,zs[i+1]],C.rule,1,.8,[4,4],-1);if(hits[i]&&hits[i+1])line(headPts[i],headPts[i+1],C.head,1.7,.8,null,1)}
+ for(let i=0;i<zs.length-1;i++){line([0,0,zs[i]],[0,0,zs[i+1]],C.rule,1,.8,[4,4],-1);if(hits[i]&&hits[i+1])line(headPts[i],headPts[i+1],C.head,1.7,.8,null,1)}
  const v=p.voices[sel],step=positions[sel],active=hits.filter(Boolean).length;
- metrics([['VOICE '+names[sel],v.hits+' / '+v.steps],['STEP',Math.floor(mod(step,v.steps))+1+' / '+v.steps],['COINCIDENT PULSES',String(active)+' / 3']]);
+ metrics([['VOICE '+names[sel],v.hits+' / '+v.steps],['STEP',Math.floor(mod(step,v.steps))+1+' / '+v.steps],['COINCIDENT PULSES',String(active)+' / '+p.voices.length]]);
 }
 const renderers=[persistence,cycleStack,spectralRidge,partialTrails,multiHeads,euclidean,...sketches.map(()=>sketch)];
 let pitchClocks=[{},{},{}]
-let lastRender=-Infinity;
-function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=Math.max(0,(now-last)/1000);last=now;if(playing)time+=dt*rate;
+let lastRender=-Infinity,bank,timer
+function refreshRings(){
+ const s=current()
+ s.controls.find(c=>c.key==='voice').options=s.p.voices.map((_,i)=>[String(i),letters[i]+' / ring '+(i+1)])
+ buildControls()
+}
+function transportTime(){return time+(playing?Math.max(0,(performance.now()-last)/1000)*rate:0)}
+function schedule(){
+ if(bank&&playing&&host.isConnected&&host.pulse)bank.advance(transportTime())
+}
+function tick(now){if(!host.isConnected||!visibleNow){last=now;return}orbit.step(now);const dt=Math.max(0,(now-last)/1000);last=now;if(playing)time+=dt*rate;
  const shown=held?holdTime:time;
+ if(bank&&playing)bank.advance(shown)
  if(now-lastRender>(mini?(query.has('thumb')?110:30):reduced?30:14)&&W>0&&H>0){lastRender=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);primitives=[];labels=[];
  if(host.geometry)host.geometry.length=0
  host.motionTime=shown
@@ -271,7 +279,7 @@ function tick(now){if(!host.isConnected||!visibleNow){last=now;return}const dt=M
   const pattern=current().p
   host.ringTempos=pattern.voices.map(v=>pattern.bpm*(v.speed??1))
   host.tempo=pattern.bpm
-  host.ringPitches=current().p.voices.map((v,i)=>ringPitch(v,pitchClocks[i],shown))
+  host.ringPitches=current().p.voices.map((v,i)=>ringPitch(v,pitchClocks[i]??={},shown))
   host.ringLevels=current().p.voices.map((_,i)=>playing?controlSignal('SEQ-03',current().p,shown,i):0)
   host.cv=host.ringLevels[0]
  }else host.cv=controlSignal(current().id,current().p,shown)
@@ -298,7 +306,12 @@ root.classList.toggle('embed',embedded);
 if(reduced||query.has('paused'))playing=false;
 const startId=query.get('id')||'DEFAULT_STUDY';
 readTheme();resize();navigate(Math.max(0,studies.findIndex(x=>x.id===startId)));syncTransport();
+if(idx===5&&!query.has('thumb')){
+ bank=createPatterns(current().p,host,refreshRings,transportTime,()=>playing)
+ if(typeof window!=='undefined'&&window.document?.visibilityState)timer=setInterval(schedule,19)
+}
 host.instrument={
+ bank,
  preview(){
   if(!query.has('thumb'))return
   playing=false
@@ -307,18 +320,19 @@ host.instrument={
  },
  sound(on){if(!audioEngine||audioEngine.enabled()===on)return;if(on)audioEngine.startAudio(false);else audioEngine.mute()},
  volume(g){$('loudness').value=g;$('loudness').oninput?.()},
- rate(v){rate=v}, view(y,p,z){Object.assign(camera,{yaw:y,pitch:p,zoom:z});syncCam()},
+ rate(v){rate=v}, view(y,p,z){orbit.stop();Object.assign(camera,{yaw:y,pitch:p,zoom:z});syncCam()},
  
  paint(p){for(const [k,v] of Object.entries({ground:p.paper,ink:p.ink,muted:p.mid,dim:p.mid,rule:p.hair,panel:p.soft,active:p.blue,head:p.red,focus:p.red}))root.style.setProperty('--'+k,v);readTheme()},
  show(v){if(v===visibleNow)return;visibleNow=v;if(v){last=performance.now();if(!query.has('thumb'))requestAnimationFrame(tick)}},
  play(v){
   if(v&&!playing)last=performance.now()
+  if(!v&&playing&&bank){time=transportTime();bank.cancel()}
   playing=v
   if(!v&&isSequencer(current().id)){host.ringLevels?.fill(0);host.cv=0}
   syncTransport()
  },
  rewind(){
-  $('restart').onclick()
+  $('restart').onclick();bank?.rewind()
   pitchClocks=[{},{},{}]
   host.motionTime=0;host.ringLevels?.fill(0);host.cv=0
   last=performance.now()
@@ -336,19 +350,34 @@ host.instrument={
   return p.voices[i]
  },
  slider(){return $('behavior').querySelector('input[type=range]')},
- state(){return {panX:camera.panX,panY:camera.panY,yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,projection:camera.projection,params:clone(current().p),playing}},
- restore(v){if(!v)return;for(const [k,val] of Object.entries(v.params)){if(!Object.hasOwn(current().p,k))continue;
- if(idx===5&&k==='voice'&&!['0','1','2'].includes(String(val)))continue
+ state(){
+  const params=clone(current().p)
+  // Preserve the serialized shape of unmodified three-ring compositions.
+  const state={panX:camera.panX,panY:camera.panY,yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,projection:camera.projection,params,playing}
+  if(bank){
+   const b=bank.data
+   if(b.current||bank.filled().length>1||b.mode!=='Manual'||b.names[0]||b.bars!==1||b.quant!==16||b.chain.length!==1||b.action!=='Next')state.bank=bank.save()
+   for(const v of params.voices){
+    if(v.velocity===100)delete v.velocity
+    if(v.accents.every(x=>x===1))delete v.accents
+    if(v.steps<=24&&v.lengths.slice(24).every(x=>x===100))v.lengths.length=24
+   }
+  }
+  return state
+ },
+ restore(v){if(!v)return;orbit.stop();for(const [k,val] of Object.entries(v.params)){if(!Object.hasOwn(current().p,k))continue;
+ if(idx===5&&k==='bpm'&&(!Number.isFinite(val)||val<1||val>500))continue
+ if(idx===5&&k==='voice'&&!/^(?:[0-9]|1[0-5])$/.test(String(val)))continue
  if(k==='voices'){
-  if(Array.isArray(val)&&val.length===3&&val.every(o=>o&&Number.isInteger(o.steps)&&o.steps>=3&&o.steps<=24&&Number.isInteger(o.hits)&&o.hits>=0&&o.hits<=o.steps&&Number.isInteger(o.rotation)&&Math.abs(o.rotation)<=24))current().p.voices=val.map(v=>ringSettings(v))
+  if(validRings(val))current().p.voices=val.map(v=>ringSettings(v))
   continue
  }
- if(typeof val==="number"&&Math.abs(val)<=10000||typeof val==="boolean"||typeof val==="string"&&val.length<64||Array.isArray(val)&&val.length<=256&&val.every(Number.isFinite))current().p[k]=val};Object.assign(camera,{panX:v.panX||0,panY:v.panY||0,yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,projection:v.projection});playing=v.playing;buildControls();syncCam();syncTransport()}
+ if(typeof val==="number"&&Math.abs(val)<=10000||typeof val==="boolean"||typeof val==="string"&&val.length<64||Array.isArray(val)&&val.length<=256&&val.every(Number.isFinite))current().p[k]=val};Object.assign(camera,{panX:v.panX||0,panY:v.panY||0,yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,projection:v.projection});playing=v.playing;if(bank)bank.restore(v.bank);else buildControls();syncCam();syncTransport()}
 };
 if(!query.has('thumb'))requestAnimationFrame(tick);
 // Pure functions exposed solely for repeatable local tests, not network access.
 
-host.instrument.stop=()=>{visibleNow=false;audioEngine?.detach();monitor.disconnect()};
+host.instrument.stop=()=>{clearInterval(timer);visibleNow=false;audioEngine?.detach();monitor.disconnect()};
 };
 
 export { mountSpace };

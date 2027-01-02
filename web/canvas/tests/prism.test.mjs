@@ -1,3 +1,4 @@
+import { mountPercussion } from '../src/elements/percussion.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { items } from '../src/elements/catalog.js'
@@ -69,7 +70,7 @@ const catalog=new Map(items.map(t=>[t[1],t]))
 const pal=()=>({paper:'#232323',mid:'#abaea7',hair:'#41433f',soft:'#444444'})
 function instrument(id){
  const host=new Node(),group=catalog.get(id)[0]
- const mount={series:mountSeries,space:mountSpace,matter:mountMatter}[group]
+ const mount={percussion:mountPercussion,series:mountSeries,space:mountSpace,matter:mountMatter}[group]
  mount(host,new URLSearchParams({id,mini:1}))
  const u={host,api:host.instrument,box:new Node(),gain:36,id,name:catalog.get(id)[3],panel:new Node(),quick:new Node(),x:0,y:0,w:345,h:355,speed:1}
  const bar=new Node()
@@ -166,13 +167,31 @@ function startupState(script){
  Function('inspectStart',script.replace('\nopenCanvas()\n','\nopenCanvas()\ninspectStart(snapshot(),sound)\n'))((json,sound)=>{result={data:JSON.parse(json),sound}})
  return result
 }
-test('first launch loads Ridge and Ribbon with both routes, saved FX and sound off',async()=>{
+test('first launch and Restore example recall the olive 808 patch, retaining Ridge and Ribbon in File',async()=>{
  const {openingComposition}=await import('../src/core/opening.js')
  for(const width of [390,1320]){
-  const {script}=await controllerFixture()
+  const {script,byText}=await controllerFixture()
   globalThis.innerWidth=width
   doc.getElementById('stage').clientWidth=width
-  const result=startupState(script)
+  let inspect
+  Function('capture',script.replace('\nopenCanvas()\n','\nopenCanvas()\ncapture(()=>({data:JSON.parse(snapshot()),sound,activePalette}))\n'))(f=>inspect=f)
+  const first=inspect()
+  assert.equal(first.sound,false)
+  assert.deepEqual(first.activePalette,{paper:'#333706',ink:'#9AA60E',mid:'#AAAAAA',hair:'#929292',soft:'#444444',blue:'#C3D117',red:'#9AA60E',shade:'#000000'})
+  assert.deepEqual(first.data.master,{volume:88,drive:0})
+  assert.deepEqual(first.data.units.map(u=>[u.id,u.source]),[['SEQ-03',undefined],['PM-01',0]])
+  const [seq,pm]=first.data.units
+  assert.equal(seq.state.params.bpm,74)
+  assert.equal(seq.state.bank.mode,'Manual')
+  assert.equal(seq.state.bank.slots.filter(Boolean).length,7)
+  assert.equal(pm.ratio,'7:10')
+  const kit=pm.state.params
+  assert.equal(kit.count,8)
+  assert.deepEqual(kit.kitNames.slice(0,4),['808','909','','Matter 01'])
+  assert.equal(kit.slots[0][0].release,6000)
+  assert.equal(kit.slots[0][1].tune,-12.9)
+  byText(doc.getElementById('menu'),'Ridge and Ribbon').click()
+  const result=inspect()
   assert.equal(result.sound,false)
   assert.deepEqual(result.data.master,{volume:98,drive:0})
   assert.deepEqual(result.data.units,openingComposition.units)
@@ -180,6 +199,8 @@ test('first launch loads Ridge and Ribbon with both routes, saved FX and sound o
   assert.equal(result.data.units[1].state.params.bpm,40)
   assert.equal(result.data.units[0].material,'cello')
   assert.equal(result.data.units[2].chaoticPreset,'intermittence')
+  doc.getElementById('demo').click()
+  assert.deepEqual(inspect(),first)
  }
 })
 test('returning visitors keep even a deliberately empty composition and their master settings',async()=>{
@@ -231,9 +252,40 @@ test('standalone controller opens the three-face demo and Stage',async()=>{
  for(const job of jobs.splice(0))job(performance.now()+250)
  assert(doc.getElementById('performance').open)
 })
-test('the 72 sound generators expose independent, initially bypassed FX beside Controls',async()=>{
+test('File opens the Triptych beat loop demo with three synchronized stopped clocks, fresh kits and undo',async()=>{
  const {script,byText}=await controllerFixture()
- // Load all 74 legacy elements without FX fields, then exercise the actual bundled UI.
+ let inspect
+ Function('captureTriptych',script.replace('\nopenCanvas()\n','\nopenCanvas()\ncaptureTriptych(()=>({snapshot:JSON.parse(snapshot()),sound,running,units}))\n'))(fn=>{inspect=fn})
+ const initial=inspect().snapshot
+ const demo=byText(doc.getElementById('menu'),'Triptych beat loop demo')
+ assert(demo)
+ demo.click()
+ let state=inspect()
+ assert.equal(state.sound,false)
+ assert.equal(state.running,false)
+ assert.deepEqual(state.snapshot.units.map(u=>[u.id,u.source]),[['SEQ-03',undefined],['PM-01',0],['SEQ-03',undefined],['PM-01',2],['SEQ-03',undefined],['PM-01',4]])
+ for(let j=0;j<3;j++){
+  const seq=state.units[j*2],kit=state.units[j*2+1]
+  assert.equal(seq.api.bank.data.current,0)
+  assert.equal(seq.api.state().params.bpm,185)
+  assert.equal(kit.api.count,8)
+  assert.equal(kit.input,seq)
+  assert.equal(kit.api.kit(0)[0].matter,100)
+ }
+ const first=state.units[1].api.kit(0)[0].vol
+ state.units[1].api.kit(0)[0].vol=1
+ demo.click()
+ state=inspect()
+ assert.equal(state.units[1].api.kit(0)[0].vol,first)
+ doc.getElementById('undo').click()
+ assert.equal(inspect().units[1].api.kit(0)[0].vol,1)
+ doc.getElementById('undo').click()
+ assert.deepEqual(inspect().snapshot.units.map(u=>u.id),initial.units.map(u=>u.id))
+})
+
+test('the 73 sound generators expose independent, initially bypassed FX beside Controls',async()=>{
+ const {script,byText}=await controllerFixture()
+ // Load all 75 elements without FX fields, then exercise the actual bundled UI.
  const units=items.map(([,id],i)=>{
   const u=instrument(id)
   const state=u.api.state()
@@ -245,7 +297,7 @@ test('the 72 sound generators expose independent, initially bypassed FX beside C
  jobs.length=0
  Function(script)()
  const all=doc.getElementById('world').children
- assert.equal(all.length,74)
+ assert.equal(all.length,75)
  for(const [i,card] of all.entries()){
   const name=items[i][3]
   const fx=byText(card,'FX')
@@ -350,7 +402,7 @@ test('each Info link opens its own public element definition and reports the mat
   urls.add(a.href)
   u.api.stop()
  }
- assert.equal(urls.size,74)
+ assert.equal(urls.size,75)
 })
 
 for(const id of ['SEQ-02','SEQ-03'])test(id+' routes without a synth, holds on pause and rewinds on stop',()=>{
@@ -382,4 +434,134 @@ for(const id of ['SEQ-02','SEQ-03'])test(id+' routes without a synth, holds on p
   assert.equal(u.api.toggleBeat(0),true)
  }
  u.api.stop();dest.api.stop()
+})
+
+test('PM-01 speaker edits only the selected sound, even when a pattern changes during a drag',()=>{
+ const u=instrument('PM-01'),b=u.speaker,a=u.api
+ const original=a.kit().map(v=>v.vol),p={pointerId:1,clientY:120}
+ a.select(1)
+ assert.match(b.attrs['aria-label'],/voice B, volume 54%/)
+ b.onpointerdown(p);b.onpointermove({...p,clientY:164});b.onpointerup(p)
+ assert.equal(a.kit()[1].vol,22)
+ assert.equal(u.gain,36)
+ assert.deepEqual(a.kit().map(v=>v.vol),original.map((v,i)=>i===1?22:v))
+ b.onpointerdown(p);b.onpointerup(p)
+ assert.equal(a.kit()[1].mute,true)
+ assert(!u.muted)
+ a.select(2)
+ assert.equal(b.attrs['aria-pressed'],'false')
+ b.onkeydown({key:'ArrowUp',preventDefault:noop})
+ assert.equal(a.kit()[2].vol,original[2]+1)
+ a.copy(0,1)
+ b.onpointerdown(p);b.onpointermove({...p,clientY:130})
+ a.bind(1,3)
+ b.onpointermove({...p,clientY:180});b.onpointerup(p)
+ assert.equal(a.kit()[2].vol,original[2]+1)
+ assert.equal(a.kit(0)[2].vol,original[2]+1-7)
+ a.mix(a.kit()[2],{vol:29})
+ assert.match(b.attrs['aria-label'],/voice C, volume 29%/)
+ a.view(35,38,1.2)
+ const saved=JSON.parse(JSON.stringify(a.state()))
+ const restored=instrument('PM-01')
+ restored.api.restore(saved);restored.syncVolume(true)
+ assert.deepEqual(restored.api.state(),saved)
+ assert.equal(restored.api.kit(0)[1].mute,true)
+ assert.match(restored.speaker.attrs['aria-label'],/voice C, volume 29%/)
+ a.stop();restored.api.stop()
+})
+
+test('PM-01 legacy patches open with a visible stack and keep saved kit values',()=>{
+ const u=instrument('PM-01'),a=u.api
+ a.kit()[0].vol=31
+ const s=a.state()
+ delete s.membranes;s.pitch=0
+ a.restore(s)
+ assert.equal(a.state().pitch,14)
+ assert.equal(a.kit()[0].vol,31)
+ a.stop()
+})
+
+test('PM-01 preview is transient and kit recall respects the pinned slot and ring count',async()=>{
+ const {factoryKit}=await import('../src/core/kits.js')
+ const u=instrument('PM-01'),a=u.api
+ u.host.linked=true
+ const kit=factoryKit('808'),previous=a.state()
+ a.audition(kit)
+ assert.deepEqual(a.state(),previous)
+ a.bind(1,8)
+ a.loadKit(kit,'808',[0],16)
+ assert.equal(a.count,8)
+ assert.equal(a.slot,1)
+ assert.equal(a.kit()[0].id,'1A')
+ assert.equal(a.kit(0)[0].id,'8BD')
+ a.loadKit(kit,'808',[0,1],16)
+ a.kit(0)[0].vol=1
+ assert.equal(a.kit(1)[0].vol,kit[0].vol)
+ a.copy(1,3)
+ assert.equal(a.kitName(3),'808')
+ a.clear(3)
+ const state=JSON.parse(JSON.stringify(a.state()))
+ const b=instrument('PM-01').api
+ b.restore(state)
+ assert.deepEqual(b.state(),state)
+ b.loadKit(factoryKit('909'),'909',[1],16)
+ assert.equal(b.count,16)
+ assert.equal(b.kit()[0].id,'9BD')
+ assert.equal(a.kit()[0].id,'8BD')
+ a.stop();b.stop()
+})
+
+test('all 75 instrument drawings coast on their own render clocks and can be caught',()=>{
+ for(const [,id] of items){
+  jobs.length=0
+  const u=instrument(id),canvas=u.host.shadowRoot.getElementById('canvas')
+  const t=performance.now()+100,p=(x,ms)=>({pointerId:1,clientX:x,clientY:55,timeStamp:t+ms,button:0})
+  u.api.play(false)
+  const frame=ms=>{for(const job of jobs.splice(0))job(t+ms)}
+  canvas.onpointerdown(p(20,0));canvas.onpointermove(p(120,80));canvas.onpointerup(p(120,80))
+  const dropped=u.api.state()
+  frame(210)
+  const moving=u.api.state()
+  assert.notEqual(moving.yaw,dropped.yaw,id)
+  assert.equal(moving.zoom,dropped.zoom,id)
+  canvas.onpointerdown(p(120,220));frame(500)
+  assert.equal(u.api.state().yaw,moving.yaw,id)
+  u.api.stop()
+ }
+ jobs.length=0
+})
+
+test('desk follows instruments, solo routing, independent copies, File recall and undo',async()=>{
+ const {script,find}=await controllerFixture()
+ let state
+ Function('inspectDesk',script.replace('\nopenCanvas()\n','\nopenCanvas()\ninspectDesk(()=>({units,focus,insert,duplicate,remove,restore,snapshot}))\n'))(f=>state=f)
+ const row=doc.getElementById('mixRow')
+ const byLabel=label=>find(row,n=>n.getAttribute?.('aria-label')===label)
+ doc.getElementById('mixToggle').click()
+ assert.equal(row.children.length,1)
+ state().insert('WAV-01')
+ assert.equal(row.children.length,2)
+ const fader=byLabel('03 Phase Loom Fader')
+ fader.value='-9';fader.oninput()
+ byLabel('Solo 03 Phase Loom').click()
+ assert.equal(state().units[1].host.stripSilent,true)
+ const original=state().units[2]
+ state().duplicate(original)
+ assert.equal(row.children.length,3)
+ const copy=state().units[3]
+ assert.notEqual(copy.host.strip,original.host.strip)
+ assert.equal(copy.host.strip.level,-9)
+ byLabel('Mute 04 Phase Loom').click()
+ assert.equal(copy.host.stripSilent,true);assert.equal(original.host.stripSilent,false)
+ const save=state().snapshot()
+ state().remove(copy);state().remove(original)
+ assert.equal(state().units[1].host.stripSilent,false)
+ doc.getElementById('undo').click()
+ assert.equal(row.children.length,2)
+ state().restore(save)
+ assert.equal(row.children.length,3)
+ assert.equal(state().units[3].host.strip.mute,true)
+ assert.equal(state().units[2].host.strip.level,-9)
+ byLabel('Select 03 Phase Loom').click()
+ assert.equal(state().focus,state().units[2])
 })

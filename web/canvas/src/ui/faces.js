@@ -1,3 +1,4 @@
+import { letters } from '../core/patterns.js';
 import { sourceLines, sourceRevisions } from './source-lines.js';
 import { isSequencer, performanceSettings, bounds, choices, inputLevel } from '../core/performance.js';
 import { orbit, drawScene } from './scene.js';
@@ -51,34 +52,51 @@ function speaker(u,bar,{before,persist,update}){
  const b=u.speaker=button(bar,'',null,'volume')
  const bubble=make(bar,'div','bubble'),read=make(bubble,'span'),track=make(bubble,'div','track')
  bubble.hidden=true
+ const pm=u.id==='PM-01'
+ if(pm){bar.classList.add('kitBar');bubble.style.width='65px'}
+ const target=()=>pm?u.api.kit()[u.api.selected]:u
+ const level=t=>pm?t.vol:t.gain
+ const muted=t=>pm?t.mute:t.muted
  const label='Tap to mute · Drag vertically for volume · Double tap resets to 40%'
- let fade,prev=-Infinity,down
+ let fade,prev=-Infinity,previous,down,enabled=false
  function show(){
   clearTimeout(fade);bubble.hidden=false
   fade=setTimeout(()=>{if(!down)bubble.hidden=true},900)
  }
- u.syncVolume=active=>{
-  const v=u.gain
-  b.innerHTML=svg('M11 4L5 9H2v6h3l6 5Z'+(u.muted?'M16 9l6 6m-6 0 6-6':(v>0?'M15 9q3 3 0 6':'')+(v>33?'M18 6q5 6 0 12':'')+(v>66?'M20 3q7 9 0 18':'')))
-  b.title=(u.muted?'Muted · ':'')+v+'% · '+label
-  b.setAttribute('aria-label',(u.muted?'Unmute ':'Mute ')+u.name+', volume '+v+'%. Arrow keys adjust, Home resets.')
-  b.setAttribute('aria-pressed',String(!!u.muted))
-  b.classList.toggle('on',active&&!u.muted)
-  read.textContent=v+'%';track.style.setProperty('--level',v+'%')
+ u.syncVolume=(active=enabled)=>{
+  enabled=active
+  const t=target(),v=level(t),off=muted(t),letter=pm?letters[u.api.selected]:''
+  if(down&&down.target!==t){down=null;bubble.hidden=true}
+  const icon=svg('M11 4L5 9H2v6h3l6 5Z'+(off?'M16 9l6 6m-6 0 6-6':(v>0?'M15 9q3 3 0 6':'')+(v>33?'M18 6q5 6 0 12':'')+(v>66?'M20 3q7 9 0 18':'')))
+  b.innerHTML=icon
+  if(pm)make(b,'span','',letter+' '+v+'%')
+  const prefix=pm?letter+' ':''
+  b.title=prefix+(off?'Muted · ':'')+v+'% · '+label
+  b.setAttribute('aria-label',(off?'Unmute ':'Mute ')+u.name+(pm?' voice '+letter:'')+', volume '+v+'%. Arrow keys adjust, Home resets.')
+  b.setAttribute('aria-pressed',String(!!off))
+  b.classList.toggle('on',active&&!off&&!u.muted)
+  read.textContent=prefix+v+'%';track.style.setProperty('--level',v+'%')
+  if(pm){u.voiceSlider?.sync();u.voiceMute?.setAttribute('aria-pressed',String(!!off))}
  }
+ if(pm)u.host.syncMix=()=>u.syncVolume()
  function change(v){
-  u.gain=Math.min(100,Math.max(0,Math.round(v)))
-  u.applyGain();u.syncVolume(document.getElementById('listen').classList.contains('on'))
-  u.gainSlider?.sync();show();persist()
+  const n=Math.min(100,Math.max(0,Math.round(v)))
+  if(pm)u.api.mix(target(),{vol:n})
+  else{u.gain=n;u.applyGain();u.syncVolume();u.gainSlider?.sync()}
+  show();persist()
  }
- function toggle(){before();u.muted=!u.muted;update(u);persist()}
+ function toggle(){
+  if(pm)u.api.mix(target(),{mute:!target().mute})
+  else{u.muted=!u.muted;update(u)}
+  persist()
+ }
  b.onpointerdown=e=>{
   if(e.button||down)return
   b.setPointerCapture(e.pointerId)
-  down={id:e.pointerId,y:e.clientY,gain:u.gain,moved:false};show()
+  down={id:e.pointerId,y:e.clientY,gain:level(target()),target:target(),moved:false};show()
  }
  b.onpointermove=e=>{
-  if(!down||e.pointerId!==down.id)return
+  if(!down||e.pointerId!==down.id||down.target!==target())return
   const dy=down.y-e.clientY
   if(!down.moved){
    if(Math.abs(dy)<4)return
@@ -88,21 +106,21 @@ function speaker(u,bar,{before,persist,update}){
  }
  b.onpointerup=e=>{
   if(!down||down.id!==e.pointerId)return
-  const tap=!down.moved;down=null
+  const tap=!down.moved&&down.target===target();down=null
   if(tap){
    const now=performance.now()
-   if(now-prev<320){u.muted=!u.muted;change(40);update(u);prev=-Infinity}
-   else{toggle();prev=now}
+   if(now-prev<320&&previous===target()){toggle();change(40);prev=-Infinity}
+   else{before();toggle();prev=now;previous=target()}
   }
   show()
  }
  b.onpointercancel=b.onlostpointercapture=e=>{
   if(down?.id===e.pointerId){down=null;show()}
  }
- b.onclick=e=>{if(!e.detail&&performance.now()-prev>350)toggle()}
+ b.onclick=e=>{if(!e.detail&&performance.now()-prev>350){before();toggle()}}
  b.onkeydown=e=>{
   if(['Home','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key)){
-   e.preventDefault();before();change(e.key==='Home'?40:u.gain+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(e.shiftKey?10:1))
+   e.preventDefault();before();change(e.key==='Home'?40:level(target())+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(e.shiftKey?10:1))
   }
  }
 }
@@ -111,9 +129,9 @@ function info(u,page,ctx){
  page.replaceChildren()
  const root=u.host.shadowRoot,get=id=>root.getElementById(id)?.textContent||''
  const [group,id,family,name,desc]=catalog.get(u.id)
- const engine=u.material&&u.material!=='legacy'?'Spectral Matter':u.chaoticPreset&&u.chaoticPreset!=='legacy'?'Chaotic Matter':'Classic'
+ const engine=id==='PM-01'?'Percussive Matter':u.material&&u.material!=='legacy'?'Spectral Matter':u.chaoticPreset&&u.chaoticPreset!=='legacy'?'Chaotic Matter':'Classic'
  const meta=make(page,'div','meta',id+' / '+family)
- const revision=sourceRevisions[group]
+ const revision=id==='VOX-01'?'Presque 03':sourceRevisions[group]
  make(meta,'span','','Base · '+revision).title='Source revision of this element module'
  make(page,'h3','',name)
  const tabs=make(page,'div','pages'),body=make(page,'div','reading')
@@ -180,19 +198,55 @@ function info(u,page,ctx){
   u.infoTab=tab
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.textContent===tab))
   split=null;body.replaceChildren();extra.replaceChildren();body.scrollTop=0
-  if(tab==='Manual'){
+  if(tab==='Voices'&&id==='VOX-01'){
+   const a=u.api
+   const addButton=(title,fn)=>{
+    const b=button(body,title,fn,'relation')
+    Object.assign(b.style,{display:'block',width:'100%',padding:'6px 8px',margin:'5px 0',textAlign:'left',color:'var(--a)',background:'var(--hover)',fontSize:'12px',height:'auto',whiteSpace:'normal'})
+    return b
+   }
+   const back=()=>u.flip(-1)
+   if(a.bridge){
+    make(body,'div','caption','Mac studio · connected')
+    make(body,'p','','Use the voice menu beside Presque. Each model downloads once. Controls includes room inputs and WAV export.')
+    addButton('Return to voice controls',back)
+    make(body,'p','','Recorded plays the three original scenes. Pocket TTS and Mistral Voxtral generate speech locally. Choose a scene for comparison or leave dialogue on Live.')
+   }else{
+    const device=a.info().mode==='device'
+    make(body,'div','caption',device?'Device · live':'Recorded · Elle + Lui')
+    if(device)addButton('Return to recordings + effects',()=>{a.browserSource('recorded');back()})
+    else{
+     make(body,'p','','Three recorded scenes with reverb. For new dialogue, device speech needs two local French voices and bypasses audio effects and recording.')
+     const b=addButton('Enable device speech · dry',()=>{
+      if(a.browserSource('device'))back()
+      else b.textContent='Two local French voices needed · retry'
+     })
+    }
+    make(body,'div','caption','Local neural voices')
+    make(body,'p','','Apple Silicon Mac · Download once, unzip and open Presque.command. Choose Pocket TTS or Mistral Voxtral in the tab it opens. Allow space for several GB on first use.')
+    const download=link(body,'Download Mac Studio','https://github.com/GritCorp/semaforms-library/raw/main/web/presque/Presque-Studio-Mac-03.zip')
+    Object.assign(download.style,{display:'block',padding:'8px',background:'var(--hover)',fontSize:'12px'})
+    addButton('Open a running Mac studio ↗',()=>{window.open('http://127.0.0.1:8743/','_blank','noopener')})
+    make(body,'p','','Windows, Intel Mac and mobile devices can use the browser edition. The local launcher currently requires Apple Silicon.')
+   }
+  }else if(tab==='Manual'){
    const links=make(body,'div','sources')
-   if(isSequencer(id))make(links,'span','','Sequencer')
+   if(id==='VOX-01')link(links,'GitHub','https://github.com/GritCorp/semaforms-library/tree/main/web/presque')
+   else if(isSequencer(id))make(links,'span','','Sequencer')
    else button(links,engine+' ↗',()=>ctx.engineGuide(u,engine),'engineLink')
-   link(links,'GitHub',repo+group+'.js#L'+sourceLines[id]).setAttribute('aria-label','GitHub source for '+name+' (opens in a new tab)')
+   if(id!=='VOX-01')link(links,'GitHub',repo+group+'.js#L'+sourceLines[id]).setAttribute('aria-label','GitHub source for '+name+' (opens in a new tab)')
    make(body,'p','',get('description')||desc)
    make(body,'div','caption','Axes')
    make(body,'p','',get('axisHint')||get('depthMeaning'))
    make(body,'div','caption','Play')
    const primary=[...u.quick.querySelectorAll('input')].map(e=>e.getAttribute('aria-label'))
-   make(body,'p','','Drag the drawing to orbit. Pinch or scroll to zoom. Adjust '+primary.join(' and ')+' below the drawing. Open Controls for tuning and drift.')
+   if(id==='VOX-01')make(body,'p','','Enable Sound to start. Reply gap sets the silence between voices, Long pause separates thoughts. Hold stops the current line. Replay repeats the same take with your new pitch and speed. Open Controls to cast both voices. Alternate tries another reply.')
+   else if(id==='PM-01')make(body,'p','','Tap a membrane to select and strike its voice. Drag the speaker vertically for its volume, tap to mute. Flick to spin, touch to stop. Pinch or scroll to zoom. Mixer holds the kit output. Open Kits to save, import or audition sounds before loading them into one or all patterns.')
+   else make(body,'p','','Flick to spin, touch to stop. Pinch or scroll to zoom. Adjust '+primary.join(' and ')+' below the drawing. Open Controls for tuning and drift.')
+   if(id==='SEQ-03')make(body,'p','','Open Controls to add rings and chain patterns. A dashed pad copies the active pattern with every connected kit. External accepts another sequencer as a pattern trigger.')
    if(isSequencer(id))make(body,'p','','Choose a destination in Connect. Start plays from the beginning. Pause holds your place and Stop rewinds. Turn on Canvas sound to hear the destination.')
-   else make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
+   else if(id==='VOX-01')make(body,'p','','Recorded uses the three Elle + Lui scenes. Open Presque.command to select a live model. Recordings and neural voices share reverb, pan, FX and recording. Device speech is dry.')
+   else if(id!=='PM-01')make(body,'p','',engine==='Classic'?get('sonicInfo'):engine==='Spectral Matter'?'Choose a material on the front. Adjust Freeze window to narrow its playback region, or choose Full flow.':'Select a chaotic preset on the front. Use Trigger in Controls to send an impulse.')
    make(body,'div','credit','GRITCORP + SEMAFORMS · Build r1.1')
   }else if(tab==='Related'){
    make(body,'div','caption',family+' / add to Canvas')
@@ -202,12 +256,21 @@ function info(u,page,ctx){
     make(row,'span','','+')
    }
   }else{
-   if(!isSequencer(id))make(body,'div','caption','Input / level, pitch + visual height')
+   if(id==='VOX-01')make(body,'p','','The two agents alternate independently. Mac studio adds camera, OSC and microphone options in Controls.')
+   if(id!=='VOX-01'&&!isSequencer(id))make(body,'div','caption','Input / level, pitch + visual height')
    function ringRow(target,source,title,type=source.id){
     const row=make(body,'div','relation ringRoute')
     make(row,'div','',title)
     const lanes=type==='SEQ-02'
-    for(const [i,name] of (lanes?['A','B']:['A','B','C']).entries()){
+    if(target.id==='PM-01'){
+     const on=!!source&&target.input===source
+     const btn=button(row,'All rings',()=>connect(target,on?null:type,source,0))
+     btn.className='allRings';btn.setAttribute('aria-pressed',String(on))
+     btn.title=(on?'Disconnect ':'Connect ')+title
+     return
+    }
+    const bank=source?.api.bank?.data,n=bank?bank.slots[bank.current].length:3
+    for(const [i,name] of (lanes?['A','B']:[...'ABCDEFGHIJKLMNOP'.slice(0,n)]).entries()){
      const on=!!source&&target.input===source&&(target.inputRing??0)===i
      const b=button(row,name,()=>connect(target,on?null:type,source,i))
      b.setAttribute('aria-pressed',String(on))
@@ -220,40 +283,45 @@ function info(u,page,ctx){
     const row=button(body,'← '+incoming.name,()=>connect(u,null),'relation')
     make(row,'span','','Disconnect')
    }
-   if(!isSequencer(id))for(const type of ['SEQ-03','SEQ-02']){
+   if(id!=='VOX-01'&&!isSequencer(id))for(const type of ['SEQ-03','SEQ-02']){
+    if(id==='PM-01'&&type==='SEQ-02')continue
     const drivers=all().filter(v=>v.id===type)
     if(!drivers.length)ringRow(u,null,'+ '+catalog.get(type)[3],type)
     for(const v of drivers)ringRow(u,v,'← '+(drivers.length>1?v.box.querySelector('.num').textContent+' ':'')+v.name)
    }
-   if(!isSequencer(id)&&id!=='WAV-01'&&incoming?.id!=='WAV-01'){
+   if(id!=='VOX-01'&&!isSequencer(id)&&id!=='PM-01'&&id!=='WAV-01'&&incoming?.id!=='WAV-01'){
     const row=button(body,'← '+catalog.get('WAV-01')[3],()=>connect(u,'WAV-01'),'relation')
     make(row,'span','',all().some(v=>v.id==='WAV-01')?'Connect':'Add & connect')
    }
    if(isSequencer(id)||id==='WAV-01'){
     make(body,'div','caption','Output / choose a destination')
     for(const t of all().filter(t=>t!==u&&!isSequencer(t.id))){
+     if(t.id==='VOX-01')continue
+     if(t.id==='PM-01'&&id!=='SEQ-03')continue
      const title='→ '+t.box.querySelector('.num').textContent+' '+t.name
      if(isSequencer(id)){ringRow(t,u,title);continue}
      const row=button(body,title,()=>connect(t,t.input===u?null:id,u),'relation')
      make(row,'span','',t.input===u?'Disconnect':'Connect')
     }
    }
-   make(body,'p','','Choose a ring or lane to send level and pitch to an instrument. Select it again to disconnect. Each instrument accepts one input. Pause or stop the sequencer to close its gates.')
+   if(id==='PM-01')make(body,'p','','One connection routes ring A to voice A, B to B and so on. Connect the same sequencer to several kits for layers.')
+   else if(id!=='VOX-01')make(body,'p','','Choose a ring or lane to send level and pitch to an instrument. Select it again to disconnect. Each instrument accepts one input. Pause or stop the sequencer to close its gates.')
   }
   measure()
  }
- for(const title of ['Manual','Related','Connect'])button(tabs,title,()=>show(title))
- show(u.infoTab||'Manual')
+ for(const title of (id==='VOX-01'?['Voices','Manual','Connect']:['Manual','Related','Connect']))button(tabs,title,()=>show(title))
+ show(u.infoTab||(id==='VOX-01'?'Voices':'Manual'))
 }
 function visuals(u,page,ctx){
  const {before,persist,pal,stage}=ctx
  const v=u.visual
  const preview=make(page,'canvas','orbit')
- preview.setAttribute('aria-label','Live 3D preview of '+u.name+'. Drag to orbit, pinch or scroll to zoom.')
+ preview.setAttribute('aria-label','Live 3D preview of '+u.name+'. Flick to spin, touch to stop. Pinch or scroll to zoom.')
  const setup=make(page,'div','setup')
  const refresh=[]
  const sync=()=>refresh.forEach(fn=>fn())
- orbit(preview,v,before,()=>{sync();persist()})
+ const drag=orbit(preview,v,before,()=>{sync();persist()})
+ u.stepPreview=drag.step
  u.draw=()=>drawScene(preview,[u],v,pal())
  for(const [k,values] of Object.entries(choices)){
   const l=make(setup,'label','',k==='form'?'Form':'Effect')
@@ -288,7 +356,7 @@ function visuals(u,page,ctx){
   })
  }
  tabs.firstChild.click()
- button(tabs,'Reset',()=>{before();Object.assign(v,performanceSettings());sync();persist()})
+ button(tabs,'Reset',()=>{before();drag.stop();Object.assign(v,performanceSettings());sync();persist()})
  button(tabs,'Stage ↗',stage,'openStage')
 }
 let infoSerial=0
@@ -320,10 +388,10 @@ function mountFaces(u,bar,front,ctx){
  u.capture=on=>{u.host.geometry=on?[]:null}
  u.applyGain=()=>{
   if(isSequencer(u.id))return
-  const gain=u.input?Math.round(u.gain*inputLevel(u)):u.gain
+  const gain=u.input&&u.id!=='PM-01'?Math.round(u.gain*inputLevel(u)):u.gain
   if(u.lastGain!==gain){u.lastGain=gain;u.api.volume(gain)}
  }
- u.host.onFrame=()=>{u.applyGain();if(u.face===2)u.draw();if(u.face===0&&u.fxOpen&&u.expanded)u.drawFX()}
+ u.host.onFrame=()=>{u.stepPreview(performance.now());u.applyGain();if(u.face===2)u.draw();if(u.face===0&&u.fxOpen&&u.expanded)u.drawFX()}
  u.refreshInfo=()=>{if(u.face===1)info(u,panels[1],ctx)}
  let angle=0
  function paint(){

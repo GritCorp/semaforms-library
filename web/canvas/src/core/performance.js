@@ -17,7 +17,9 @@ function ringSettings(v,legacy={}){
   ratio:jiIntervals.some(q=>q.label===ratio)?ratio:'1:1',
   driftSpeed:limit(v.driftSpeed??legacy.driftSpeed,.01,2,.1),
   driftAmplitude:limit(v.driftAmplitude??legacy.driftAmplitude,0,100,0),
-  lengths:Array.from({length:24},(_,i)=>limit(v.lengths?.[i],25,400,100)),
+  lengths:Array.from({length:32},(_,i)=>limit(v.lengths?.[i],25,400,100)),
+  velocity:limit(v.velocity,0,100,100),
+  accents:Array.from({length:32},(_,i)=>limit(v.accents?.[i],0,1,1)),
   attack:limit(v.attack,0,1000,0),decay:limit(v.decay,0,1000,0),
   sustain:limit(v.sustain,0,100,100),release:limit(v.release,0,2000,0)}
 }
@@ -28,12 +30,14 @@ function ringLevel(v,position,bpm){
  for(let n=0;n<v.steps;n++,pulse--){
   const i=((pulse%v.steps)+v.steps)%v.steps
   if(!isHit(i,v.steps,v.hits,v.rotation))continue
+  const gain=(v.velocity??100)/100*(v.accents?.[i]??1)
+  if(!gain)continue
   const ms=15000/bpm,age=(position-pulse)*ms,gate=(v.lengths?.[i]??100)*ms/100
   const {attack=0,decay=0,sustain=100,release=0}=v
   if(age>=gate+release)return 0
   const t=Math.min(age,gate)
   const held=t<attack?t/attack:t<attack+decay?1-(1-sustain/100)*(t-attack)/decay:sustain/100
-  return age<gate?held:held*(1-(age-gate)/release)
+  return gain*(age<gate?held:held*(1-(age-gate)/release))
  }
  return 0
 }
@@ -41,7 +45,8 @@ function isSequencer(id){return id==='SEQ-02'||id==='SEQ-03'}
 function inputLevel(u){
  if(isSequencer(u.input.id)&&(!u.input.host.ringLevels||u.input.transportState&&u.input.transportState!=='playing'))return 0
  const host=u.input.host
- return host.ringLevels?.[u.inputRing??0]??host.cv??1
+ if(u.id==='PM-01')return u.host?.power??0
+ return host.ringLevels?host.ringLevels[u.inputRing??0]??0:host.cv??1
 }
 function controlSignal(id,p,t,ring=0){
  if(id==='SEQ-03')return ringLevel(p.voices[ring],ringStep(p,t,ring),p.bpm)

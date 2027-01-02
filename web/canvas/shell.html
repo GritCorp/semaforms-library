@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SEMAFORMS+ / Canvas · Prism r1.1</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SEMAFORMS+ / Canvas · Prism r1.2</title>
 <style>*{box-sizing:border-box}body{--bg:#191a1a;--panel:#232323;--edge:#414343;--fg:#e4e3df;--mid:#abaea7;--a:#ff6251;--dot:#383939;--hover:#303131;--dim:#80837f;margin:0;color:var(--fg);background:var(--bg);font:12px 'SFMono-Regular',Consolas,'Liberation Mono',monospace;overflow:hidden;height:100dvh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none;color-scheme:dark}
 body.paper{--bg:#ffecd5;--panel:#fff1df;--fg:#171816;--edge:#cfc5b8;--mid:#696b68;--dot:#d5c6b4;--a:#ff2600;--hover:#f1ddc6;--dim:#676761;color-scheme:light}
 [hidden]{display:none!important}button,select{cursor:pointer;color:inherit;font:inherit;background:transparent;border:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-width:28px;height:32px;padding:0 6px;border-radius:4px}button:hover,select:hover{background:var(--hover);color:var(--a)}button:disabled{opacity:.32;cursor:default}button.on{color:var(--a)}svg{width:17px;height:17px;flex-shrink:0}header,#rack,footer,#dock,.bar,.line{display:flex;align-items:center}header,#rack,#dock,article,aside,dialog{background:var(--panel)}header{height:64px;padding:0 23px;gap:12px;border-bottom:1px solid var(--edge)}h1{font:bold 23px/1 Arial;letter-spacing:-1.3px;display:flex;align-items:center}i{width:21px;height:21px;display:inline-block;background:var(--a);margin-right:9px;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
@@ -79,6 +79,9 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 .sequenceTransport button{padding:0;min-width:0;flex:1}
 .sequenceTransport .on{color:var(--a)}
 .sequenceTransport svg{width:17px;height:17px;stroke-width:2.2}
+.bar.kitBar{grid-template-columns:34px 1fr 84px 1fr 34px;gap:1px}
+.bar.kitBar .volume{gap:5px;padding:0;white-space:nowrap}
+.bar.kitBar .volume span{font-size:11px;letter-spacing:0;font-variant-numeric:tabular-nums}
 .bar .volume{cursor:ns-resize;touch-action:none}
 .bar .volume.on,.bar .volume[aria-pressed=true],.bar button:active,.meta span,.caption,.openStage{color:var(--a)}
 .bubble{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);top:100%;width:44px;background:var(--panel);border:1px solid var(--edge);text-align:center;padding:8px 0 11px;color:var(--a);box-shadow:0 5px 16px #0002}
@@ -87,7 +90,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 .bay{height:calc(var(--height) - 42px);position:relative;perspective:1600px;isolation:isolate;flex:none}
 .prism{height:100%;transform-style:preserve-3d;transition:transform .43s cubic-bezier(.22,.72,.24,1)}
 .facet{position:absolute;inset:0;height:100%;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(var(--turn)) translateZ(var(--depth));background:var(--panel);border-radius:0 0 6px 6px}
-.facet[inert]{pointer-events:none}
+.facet[inert]{pointer-events:none;visibility:hidden;transition:visibility 0s .43s}
 .heading{display:flex;align-items:center;gap:5px;padding:0 6px 0 14px;cursor:grab;height:32px;flex:none}
 .heading b{font:600 16px Arial;letter-spacing:-.4px;flex:1}
 .heading button{width:32px;color:var(--mid)}
@@ -179,6 +182,24 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 .ringRoute div{flex:1}
 .ringRoute button{width:32px;margin-left:3px}
 .ringSteps [aria-pressed=true],.ringRoute [aria-pressed=true]{color:var(--paper);background:var(--a);border-color:var(--a)}
+/* Shared Canvas theme roles for SEQ-03 and PM-01 */
+.beatRow,.beatPads,.beatEdit,.beatNote{grid-column:1/-1;min-width:0}
+.beatRow,.beatPads{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.beatRow button,.beatPads button{border:1px solid var(--edge);background:var(--panel);color:var(--fg);font:12px monospace;min-height:30px;padding:3px 6px;border-radius:3px;flex:1}
+.beatRow button[aria-pressed=true],.beatPads button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--bg)}
+.beatPads button.emptySlot{border-style:dashed;color:var(--mid);background:transparent}
+.beatPads button.queued{outline:1px solid var(--a);outline-offset:-2px}
+.beatStrip{padding:1px 14px 8px}
+.beatPads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.beatPads button{font:11px monospace;min-height:24px;padding:1px}
+.beatEdit .beatPads{margin:6px 0}
+.beatNote{font:12px/1.35 monospace;color:var(--mid);overflow-wrap:anywhere;white-space:normal;display:block}
+.quick:has(select){grid-template-columns:1fr 1.15fr}
+.quick select,.params select{display:block;width:100%;min-width:0;margin-top:3px;background:var(--hover);height:26px;font-size:12px;padding:0 3px}
+.quick label{min-width:0}
+.ringRoute{flex-wrap:wrap}
+.ringRoute:has(button:nth-child(5)) div{flex-basis:100%}
+.ringRoute .allRings{width:82px}
 #changeLog{width:min(580px,94vw);max-height:85dvh;padding:0;overflow:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
 #changeLog h2{margin:0;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;background:var(--panel);position:sticky;top:0;border-bottom:1px solid var(--edge);font-size:16px}
 #changeLog button{font-size:12px}
@@ -259,12 +280,99 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
  #canvasMeter{position:absolute;top:5px;left:calc(50% + 13px);transform:translateX(-50%);width:clamp(78px,27vw,122px)}
  #performance .stereoVU{order:5;width:100%}
 }
+.withFX:not(.material-footer)>.kitPicker{min-width:0;flex:1.55;border-right:1px solid var(--edge);border-radius:0;color:var(--a)}
+.kitPicker span,.kitGrid span{overflow:hidden;text-overflow:ellipsis}
+#kitLibrary{width:min(466px,95vw);max-height:92dvh;overflow:auto;padding:16px;overscroll-behavior:contain}
+.kitRow{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.kitRow:first-child{justify-content:space-between}
+.kitRow:first-child b{font:600 17px Arial;letter-spacing:-.4px}
+#kitLibrary button{border:1px solid var(--edge);padding:0 10px;height:35px}
+#kitLibrary button:is(:hover,[aria-pressed=true]){border-color:var(--a);color:var(--a)}
+.kitRow:nth-child(2) button,.kitRow:nth-last-child(2) button,.kitRow select,.kitRow input[type=text]{min-width:0;flex:1}
+.kitRow input[type=text]{font:inherit;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:4px;padding:0 9px;height:35px}
+.kitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0 12px}
+#kitLibrary .kitGrid button{flex-direction:column;gap:3px;align-items:stretch;text-align:left;background:var(--bg);height:49px;font-size:11px;padding:0 7px;touch-action:manipulation}
+.kitGrid b{color:var(--a);font-size:13px}.kitGrid .outside b{color:var(--mid)}
+.kitRow label{display:flex;align-items:center;gap:5px;line-height:32px;cursor:pointer}
+.kitRow input[type=checkbox]{accent-color:var(--a);margin:0}
+#kitLibrary .kitLoad,#kitLibrary .kitGrid button:active,#kitLibrary .kitGrid button:active b{background:var(--a);color:var(--bg);border-color:var(--a)}
+.kitLoad{flex:1;font-weight:bold}
+.kitRow:has(.kitLoad){padding-bottom:13px;margin-bottom:13px;border-bottom:1px solid var(--edge)}
+.kitNote{color:var(--mid);font-size:11px;line-height:1.4}
+@media(max-width:450px){#kitLibrary{padding:10px}#kitLibrary .kitRow button{padding:0 5px}#kitLibrary .kitGrid button{font-size:10px;padding:0 4px}.kitRow{gap:4px;font-size:11px}.kitRow input[type=text]{font-size:16px}}
+/* Canvas mixer */
+body{--mixH:min(302px,43dvh)}
+#mixToggle,#mixPanel button{border:1px solid var(--edge)}
+#mixToggle[aria-expanded=true],#mixPanel button[aria-pressed=true],#mixPanel button[aria-expanded=true]{color:var(--paper);background:var(--a);border-color:var(--a)}
+#mixPanel{height:var(--mixH);flex:none;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--ink);font-size:11px;min-height:0}
+.mixOpen #dock{bottom:calc(var(--mixH) + 40px)}
+.mixBar,#mixRow,.mixBank,.mixBox,.mixHead,.mixHead button,.mixBottom,.mixBody,.mixSub{display:flex;align-items:center}
+.mixBar{height:34px;flex:none;gap:12px;padding:0 10px 0 16px;letter-spacing:1px;border-bottom:1px solid var(--edge)}
+.mixBar b,.mixBottom.working,.mixHead b{color:var(--a)}
+.mixBar span{margin-left:auto;color:var(--mid);letter-spacing:0}
+#mixPanel button{height:24px;padding:0 6px}
+.mixBank{align-items:stretch;min-height:0;flex:1}
+#mixRow{position:relative;align-items:stretch;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg)}
+#mixMain{border-left:1px solid var(--mid);max-width:49%;overflow:auto}
+.mixBox{height:100%;min-height:205px;flex:none;align-items:stretch;background:var(--panel);border-right:1px solid var(--edge)}
+.mixBox.picked{box-shadow:inset 0 2px var(--a);background:color-mix(in srgb,var(--a) 5%,var(--panel))}
+.mixStrip,.mixDetail{width:142px;flex:none;display:flex;flex-direction:column;gap:4px;padding:7px 10px}
+.mixHead{justify-content:space-between;font:10px monospace;color:var(--mid)}
+#mixPanel .mixHead button:first-child:not(:only-child){font:inherit;border:0;padding:0;gap:4px;flex-direction:row-reverse}
+.mixHead img{width:30px;height:22px;object-fit:contain}
+.mixName{font:600 13px/16px Arial;letter-spacing:-.25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.silent .mixName{color:var(--dim)}
+.mixSub{height:25px;justify-content:center;color:var(--mid)}
+.mixParam{width:100%;display:grid;align-items:center;grid-template-columns:1fr auto;overflow:visible}
+#mixPanel output{margin:0;float:none;font-variant-numeric:tabular-nums}
+#mixPanel .mixParam input{grid-column:1/-1;background:linear-gradient(var(--edge),var(--edge)) center/100% 2px no-repeat;height:16px;margin:0}
+.mixSub .mixParam{grid-template-columns:auto 1fr 30px;gap:5px;font-size:10px}
+.mixSub output{grid-column:3;text-align:right}
+#mixPanel .mixSub input{grid-column:2;grid-row:1}
+.mixBody{flex:1;min-height:0;gap:3px;align-items:stretch;padding:0 5px}
+.mixSlider{flex:1;display:flex;align-items:center;flex-direction:column-reverse;gap:3px;overflow:visible}
+#mixPanel .mixSlider input{writing-mode:vertical-lr;direction:rtl;width:34px;flex:1;height:0;min-height:0;margin:0;cursor:ns-resize;background:linear-gradient(var(--dim),var(--dim)) center/2px 100% no-repeat}
+.mixSlider input::-webkit-slider-thumb{height:12px;width:28px;border:1px solid var(--edge);border-radius:2px;background:linear-gradient(var(--fg) 44%,var(--panel) 44% 56%,var(--fg) 56%)}
+.mixSlider input::-moz-range-thumb{height:12px;width:28px;border-radius:2px;background:var(--fg)}
+.mixScale{display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:var(--mid);font-size:9px;margin-right:3px}
+.mixMeter{display:flex;align-items:end;width:8px;background:var(--edge);mask-image:repeating-linear-gradient(0deg,#000 0 4px,transparent 4px 5px)}
+.mixMeter div{background:var(--a);width:100%}.mixMeter .hot{background:var(--red)}
+.mixBottom{gap:5px;justify-content:center;height:24px;color:var(--mid);margin-top:3px}
+.mixBottom button{flex:1}
+.mixDetail{width:154px;border-left:1px solid var(--edge);overflow:auto;gap:3px;justify-content:space-evenly}
+.mixDetail b{color:var(--mid);font:10px monospace;letter-spacing:.6px}
+.mixEmpty{margin:auto;padding:12px;color:var(--mid)}
+@media(max-width:850px){
+ .mixHead img{width:22px}
+ .mixStrip{width:132px;padding-inline:7px}
+ #mixMain:has(.mixDetail:not([hidden])){max-width:100%}
+ #mixToggle{padding:0 4px}
+ header .transport{gap:3px}
+}
+@media(max-width:540px){
+ #mixToggle{font-size:10px;padding-inline:2px}
+ .mixBar{gap:6px;padding:0 5px}
+ .mixBar span{font-size:0}
+ #mixMain .mixStrip{width:102px}
+ .mixOpen #dock{bottom:calc(var(--mixH) + 32px)}
+}
+@media(max-width:365px){
+ header .transport #play,header .transport #listen{width:23px;min-width:23px}
+ header .transport{gap:0}
+ header .masterDial{grid-template-columns:20px 26px;column-gap:0}
+ header .masterDial svg{width:19px}
+ header .transport #launch{font-size:10px}
+}
+@media(max-height:650px){
+ body.mixOpen #rack,.mixOpen #dock{display:none}
+ body.mixOpen{--mixH:min(235px,58dvh)}
+}
 </style>
 <header><h1><a href="https://zya.is/semaforms/" aria-label="SEMAFORMS+ home"><i></i>SEMAFORMS+</a></h1><strong>Canvas</strong>
 <nav><a href="https://zya.is/semaforms/">Galleries</a><a href="https://zya.is/semaforms/v1.html">v1 ↗</a><a href="https://zya.is/semaforms/v2.html">v2 ↗</a><a href="https://zya.is/semaforms/about.html">About</a><button id="changes" aria-haspopup="dialog" aria-controls="changeLog">Change log</button></nav>
 <div id="swatches" role="group" aria-label="Theme presets"></div>
 <button id="theme" aria-expanded="false" aria-controls="editor">Customise</button>
-<div class="transport"><button id="play"></button><button id="listen"></button><div class="masterStrip" id="canvasMaster" role="group" aria-label="Master output"></div><div class="stereoVU" id="canvasMeter" role="group" aria-label="Stereo master meter"></div><button id="launch" title="Performance preview">Stage</button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
+<div class="transport"><button id="play"></button><button id="listen"></button><div class="masterStrip" id="canvasMaster" role="group" aria-label="Master output"></div><button id="mixToggle" aria-expanded="false" aria-controls="mixPanel">Mixer</button><div class="stereoVU" id="canvasMeter" role="group" aria-label="Stereo master meter"></div><button id="launch" title="Performance preview">Stage</button><button id="recBtn" title="Record performance" aria-label="Record performance">Rec</button><button id="file">File</button></div></header>
 
 <dialog id="editor">
 <div class="line"><h2>Themes</h2><select aria-label="Theme preset" id="theme-preset"></select><button id="theme-reset">Reset</button><button id="theme-close">Close ×</button></div>
@@ -275,6 +383,10 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <section id="rack"><div class="shelf"><label for="family">ELEMENTS <span id="total">74</span></label><select id="family" aria-label="Filter elements"><option value="">All families</option></select></div><button id="prev" title="Previous elements" aria-label="Previous elements"></button><div id="tray"></div><button id="next" title="Next elements" aria-label="Next elements"></button></section>
 <main id="stage"><div id="world"></div><div id="empty" hidden>Drag an element here or tap one above</div></main>
 <div id="dock"><button id="select" title="Select (V)" aria-label="Select"></button><button id="hand" title="Pan (H)" aria-label="Pan"></button><div class="sep"></div><button id="minus" aria-label="Zoom out"></button><button id="percent" title="Actual size">100%</button><button id="plus" aria-label="Zoom in"></button><button id="fit" title="Fit all (F)" aria-label="Fit all"></button><div class="sep"></div><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div>
+<section id="mixPanel" aria-label="Canvas mixer" hidden>
+<div class="mixBar">MIXER <b id="mixCount"></b><span>Channel meters · dBFS</span><button id="mixTap" title="Switch channel meter point">Post-fader</button><button id="mixClose" aria-label="Close mixer">×</button></div>
+<div class="mixBank"><div id="mixRow"></div><div id="mixMain"></div></div>
+</section>
 <footer><span id="count"></span><span id="hint">Cube / Visuals     ·     Speaker / Drag to mix     ·     i / Information</span><button id="help">?</button></footer>
 <aside id="menu" hidden><button id="save">Export composition</button><button id="load">Open composition</button><button id="clear">Clear canvas</button><button id="demo">Restore example</button></aside>
 <input type="file" id="json" accept=".json" hidden>
@@ -328,8 +440,17 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <dialog id="performance" aria-label="Performance preview"><canvas></canvas><div class="line"><button class="stagePlay"></button><button class="stageSound"></button><div class="masterStrip" id="stageMaster" role="group" aria-label="Master output"></div><div class="stereoVU" id="stageMeter" role="group" aria-label="Stereo master meter"></div><button class="reset">Reset view</button><button class="exit">Canvas ×</button></div><small>STAGE / 01   ·   Drag to orbit   /   Pinch or scroll to zoom</small></dialog>
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
+<section><h3><time datetime="2026-12-31">31 December 2026</time></h3>
+<p><b>Olive 808.</b> New visitors start with Euclidean Rings driving an eight-voice 808 kit at 74 BPM. Enable Sound to hear it. File → Restore example recalls the beat and its colours.</p>
+<p><b>Spin.</b> Flick a drawing on the Instrument or Visuals face. Faster flicks spin longer. Touch to stop, or hold still before releasing to set a precise angle.</p>
+<p><b>Percussion kits.</b> Open Kits on Percussive Matter to audition Matter 01, 808 and 909. Save your sounds in this browser or export a kit with its samples. Load into one pattern or all populated patterns on this element.</p></section>
+<section><h3><time datetime="2026-12-30">30 December 2026</time></h3>
+<p><b>Voice levels and 3D membranes.</b> Tap a membrane, then drag the speaker to change just that voice. Tap the speaker to mute it. Drag the membranes to orbit. Mixer controls the kit output.</p>
+<p><b>Percussive Matter.</b> Choose File → Percussive Matter demo, then enable Sound. Each Euclidean ring plays a matching synth or sample voice. Open Controls on the kit to shape timbre, envelopes, samples and mix.</p>
+<p><b>Euclidean Rings.</b> Start with three rings and expand to sixteen. Tap a dashed pad to copy all rings and linked sounds. Choose a manual launch time, set a chain or random pool, or use External to let another Euclidean ring change patterns.</p></section>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
-<p><b>Ridge and Ribbon.</b> New visitors start with Euclidean Rings driving Spectral Ridge and Difference Ribbon. Open File → Ridge and Ribbon to recall the composition.</p>
+<p><b>Canvas mixer · 2 January 2027.</b> Use Mixer beside Drive to balance instruments, solo channels, share effects and monitor peak limiting. Channel settings travel with the composition.</p>
+<p><b>Ridge and Ribbon.</b> Euclidean Rings drives Spectral Ridge and Difference Ribbon. Open File → Ridge and Ribbon to recall the composition.</p>
 <p><b>Master output.</b> The stereo meter shows left and right output levels with peak markers. Adjust Volume and Drive in Canvas or Stage. Both knobs affect playback and recordings, and save with your patch. Drag up or right to increase, down or left to decrease. You can also use the arrow keys. Double-click to reset.</p>
 <p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
 <p><b>Delay.</b> Choose Stereo, Ping-pong, Tape or Diffuse on any sound generator. Set the time in milliseconds or sync repeats to a connected ring or a local tempo.</p>
@@ -348,13 +469,15 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 <section><h3><time datetime="2026-12-21">21 December 2026</time></h3>
 <p><b>Recorder.</b> The earliest archived Canvas build includes 74 instruments, composition import and export, shared audio and performance recording.</p></section>
 </dialog>
+<dialog id="kitLibrary" aria-label="Percussion kits"></dialog>
 <dialog id="engineGuide" aria-label="Sound engine guide"></dialog>
 <dialog id="guide"><button id="close">×</button><h2>Canvas / Prism</h2>
+<p><b>Mixer</b> opens one channel per instrument. Select its number to find the element. Drag the fader for level, double-click to reset. M mutes the strip and S solos it. The element speaker still controls its source. Use ··· for input trim, three-band EQ, shared reverb and delay sends. The master has both effect returns. GR shows limiter gain reduction. When GR stays high, lower the loudest strip or master volume. Device speech plays outside Web Audio.</p>
 <p>The left corner opens Visuals and the right corner opens Information. Tap the wave in the same corner to return to the instrument. More unfolds any information that does not fit. The top strip moves the element. On the speaker, tap to mute, drag vertically to mix or double-tap to reset to 40%.</p>
 <p>Open Information → Connect. Choose a Euclidean ring or a Multiple Playheads lane to sequence an instrument. Use the sequencer header to restart, pause, play or stop. Phase Loom modulates level continuously.</p>
 <p>Orbit the Visuals preview, choose a form and effect, then open Stage to see the composition. React maps the incoming control signal or the element’s audio meter to height. Rec captures Canvas only.</p>
 <p>Drag a study down from the strip, or tap to place it. Use the arrows to browse all 74. Drag empty space to pan. Pinch or scroll to zoom.</p>
-<p>Move a study by its header. Drag the drawing to orbit, or pinch it to change its camera. Resize at the bottom right. Use Controls beneath each drawing to unfold its parameters. Several can stay open at once.</p>
+<p>Move a study by its header. Drag the drawing to orbit. Flick to keep it spinning and touch to stop. Pinch to zoom. Resize at the bottom right. Use Controls beneath each drawing to unfold its parameters. Several can stay open at once.</p>
 <p>Sound starts off. Enable it at the top, then use each speaker to mute individual layers. Pause stops the whole composition.</p>
 <p><b>V</b> Select　<b>H</b> Pan　<b>F</b> Fit　<b>Space</b> Play / pause<br><b>⌘/Ctrl D</b> Duplicate　<b>Delete</b> Remove　<b>⌘/Ctrl Z</b> Undo</p>
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>

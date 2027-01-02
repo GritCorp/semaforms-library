@@ -1,28 +1,9 @@
+import { orbitDrag } from '../core/orbit.js';
 import { inputLevel } from '../core/performance.js';
 // The same world coordinates feed the instrument, its orbit preview and the stage.
 const rad=Math.PI/180
-function orbit(canvas,view,start,end){
- const points=new Map()
- const span=()=>{const [a,b]=points.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
- canvas.onpointerdown=e=>{
-  if(e.button)return
-  if(!points.size)start()
-  canvas.setPointerCapture(e.pointerId)
-  points.set(e.pointerId,e)
- }
- canvas.onpointermove=e=>{
-  const last=points.get(e.pointerId);if(!last)return
-  const d=points.size===2?span():0
-  points.set(e.pointerId,e)
-  if(d)view.scale=Math.min(200,Math.max(35,view.scale*span()/d))
-  else{
-   view.yaw=((view.yaw+(e.x-last.x)*.65+540)%360)-180
-   view.pitch=Math.max(-85,Math.min(85,view.pitch+(e.y-last.y)*.5))
-  }
- }
- canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
-  if(points.delete(e.pointerId)&&!points.size)end()
- }
+function orbit(canvas,view,start,end,inertia=true){
+ const drag=orbitDrag(canvas,view,{yaw:.65,pitch:.5,zoom:'scale',min:35,max:200,start,finish:end,inertia})
  let timer
  canvas.onwheel=e=>{
   e.preventDefault();e.stopPropagation()
@@ -30,6 +11,7 @@ function orbit(canvas,view,start,end){
   view.scale=Math.min(200,Math.max(35,view.scale*Math.exp(-e.deltaY*.002)))
   clearTimeout(timer);timer=setTimeout(()=>{timer=0;end()},150)
  }
+ return drag
 }
 function drawScene(canvas,units,cam,theme,wide=false){
  const w=canvas.clientWidth,h=canvas.clientHeight
@@ -59,7 +41,7 @@ function drawScene(canvas,units,cam,theme,wide=false){
  c.lineJoin='round'
  const order=units.map((u,i)=>({u,x:xs[i]-cx,z:zs[i]-cz})).sort((a,b)=>(a.x-b.x)*S+(a.z-b.z)*C)
  for(const {u,x,z} of order){
-  const v=u.visual,t=u.host.motionTime||0,signal=u.input?inputLevel(u):u.host.power||0
+  const v=u.visual,t=u.host.motionTime||0,signal=u.input&&u.id!=='PM-01'?inputLevel(u):u.host.power||0
   const a=(v.spin*t+(wide?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
   const co=Math.cos(a),si=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b)
   const size=v.scale/100,amp=1+signal*v.react*.008
@@ -117,7 +99,7 @@ function drawScene(canvas,units,cam,theme,wide=false){
 function stageView(getUnits,pal,listen,play){
  const dialog=document.getElementById('performance'),canvas=dialog.querySelector('canvas')
  const camera={yaw:0,pitch:14,scale:94}
- orbit(canvas,camera,()=>{},()=>{})
+ orbit(canvas,camera,()=>{},()=>{},false)
  let last=0
  const frame=now=>{
   if(!dialog.open)return

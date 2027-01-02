@@ -16,7 +16,8 @@ function setRingSpeed(p,t,i,speed){
  offsets.set(v,ringStep(p,t,i)-clockStep(p,t)*speed)
  v.speed=speed
 }
+function alignRings(p,start){for(const v of p.voices)offsets.set(v,-start*v.speed)}
 function resetRingPhase(p){for(const v of p.voices)offsets.delete(v)}
 const isHit=(i,n,k,r)=>k>0&&mod(mod(i-r,n)*k,n)<k;
 
-export { sweepOct, partial, headPhase, masterBeat, clockStep, setRingSpeed, resetRingPhase, ringStep, isHit };
+export { alignRings, sweepOct, partial, headPhase, masterBeat, clockStep, setRingSpeed, resetRingPhase, ringStep, isHit };
