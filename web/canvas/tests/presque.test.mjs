@@ -90,7 +90,7 @@ async function controllerFixture(){
  return {script,find,byText}
 }
 import { pitchTime, chamber, gains } from '../src/audio/dialogue.js'
-import { drawVoices,pauseTime,settings } from '../src/elements/presque.js'
+import { drawVoices,portraitResolution,pauseTime,settings } from '../src/elements/presque.js'
 import { readFileSync } from 'node:fs'
 import { takes } from '../src/audio/takes.js'
 test('Presque startup, settings, duplication, stage, restore and hot controls',async()=>{
@@ -266,20 +266,30 @@ test('Presque animates only the speaking lips and keeps both noses still',()=>{
   return geometry
  }
  const rest=render('A',0)
+ const depths=rest.flatMap(([points])=>points.map(p=>p[2]))
+ assert(Math.max(...depths)-Math.min(...depths)>.6)
+ for(const [points,,alpha] of rest){
+  assert(points.length>1&&alpha>=0&&alpha<=1)
+  assert(points.every(p=>p.every(Number.isFinite)))
+ }
  for(const [speaker,colour] of [['A',palette.blue],['B',palette.ink]]){
   const speaking=render(speaker,1)
-  let raised=false,lowered=false
+  let raised=false,lowered=false,forward=false
   for(const [i,[row,ink]] of rest.entries()){
    for(const [j,[x,y,z]] of row.entries()){
     const [X,Y,Z]=speaking[i][0][j]
     assert.equal(X,x)
-    assert.equal(Z,z)
-    if(ink!==colour||y>0)assert.equal(Y,y)
+    if(ink!==colour||y>0){
+     assert.equal(Y,y)
+     assert.equal(Z,z)
+    }
+    assert(Z>=z)
+    forward ||= Z>z
     raised ||= Y>y
     lowered ||= Y<y
    }
   }
-  assert(raised&&lowered)
+  assert(raised&&lowered&&forward)
  }
 })
 
@@ -301,5 +311,14 @@ test('Presque quarter turn brings both noses inward on the card, Visuals and Sta
   xs[0].length=xs[1].length=0
   drawScene(canvas,[{host,visual,x:0,y:0,w:600,h:400}],wide?{yaw:0,pitch:0,scale:100}:visual,palette,wide)
   assert(xs[0][1]>xs[0][0]&&xs[1][1]<xs[1][0])
+ }
+})
+
+test('Presque resolves Canvas zoom on Retina while bounding large backing stores',()=>{
+ assert.equal(portraitResolution(436,216,2,1),2)
+ assert.equal(portraitResolution(436,216,2,4),8)
+ for(const [w,h] of [[1300,1100],[1300,260]]){
+  const ratio=portraitResolution(w,h,2,4)
+  assert(w*ratio<=4096&&w*h*ratio*ratio<=8000001)
  }
 })

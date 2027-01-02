@@ -442,7 +442,7 @@ body{--mixH:min(302px,43dvh)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2027-01-02">2 January 2027</time></h3>
-<p><b>Presque portraits.</b> <a href="?element=VOX-01" target="_blank" rel="noopener">Open Presque</a> and enable Sound. Drag right to turn the two portraits towards each other. Flick to spin them in opposite directions, tap to stop and pinch or scroll to zoom. Double-click to face forward again. Watch Elle on the left and Lui on the right as their lips move with each phrase.</p>
+<p><b>Presque portraits.</b> <a href="?element=VOX-01" target="_blank" rel="noopener">Open Presque</a> and enable Sound. Continuous 3D contours now wrap around the nose and lips. The speaking lips open and move forward. Canvas redraws the fine lines as you zoom in. Drag right to turn the two portraits towards each other. Flick to spin them in opposite directions, tap to stop and pinch or scroll to zoom. Double-click to face forward again. Elle is on the left and Lui on the right.</p>
 <p><b>Canvas mixer.</b> Open Mixer beside Drive. Each instrument gets its own channel with a fader, pan, mute and solo. Open ··· for gain, EQ and shared reverb and delay sends. The mix saves with your composition.</p>
 <p><b>Stereo limiter.</b> A new lookahead limiter helps keep voices clear over deep kicks. The master strip shows gain reduction (GR). If it stays high, lower the loudest channel.</p>
 <p><b>Public source.</b> The <a href="https://github.com/GritCorp/semaforms-library/tree/main/web/canvas" target="_blank" rel="noopener noreferrer">Canvas library</a> now includes all 76 elements, the mixer and the build guide.</p></section>
@@ -491,7 +491,7 @@ body{--mixH:min(302px,43dvh)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: c0e9d36819e705bccd3b4955703f8bfe6a67c2b8668e14f6edb930222ac5ec1c
+// Canvas build SHA-256: d0444306f5b0c1f60b3a9c808231733d9784166376f19ee7b44c1cbba28ed6fd
 // src/audio/mixer.js
 const module_src_audio_mixer_js=(()=>{
 const stripBounds={trim:[-24,12],low:[-12,12],mid:[-12,12],high:[-12,12],pan:[-100,100],level:[-60,6],room:[0,100],echo:[0,100]}
@@ -1963,76 +1963,95 @@ async function ask(op,data={},audio=false){
  return audio?r.arrayBuffer():r.json()
 }
 const pauseTime=(p,act,noise)=>1000*(act==='repos'?p.rest:p.gap)*(1+p.variation*.01*noise)
-// Horizontal sections through the nose, philtrum and lips. Each vertex stores
-// its resting height and how far it travels when the speaker opens their mouth.
+// A symmetric bicubic surface. Each control row runs from the midline out
+// across one cheek. Coordinates are in sculpting units (130 per half-width).
+// The horizontal parameter follows the skin, including the return under
+// the nasal wings. Multiple samples can share x without sharing depth.
 function voiceContours(){
- // Both the instrument and Stage use this relief, including the recessed nostrils.
- function depth(x,y){
-  const a=Math.abs(x)
-  const bridge=.33*bell(x/.22)*bell((y+.53)/.54)
-  const nose=.41*bell(x/.27)*bell((y+.31)/.17)
-  const wing=bell((a-.25)/.135)*bell((y+.29)/.11)
-  const hollow=bell((a-.23)/.092)*bell((y+.27)/.043)
-  const lips=.24*bell(x/.49)*bell((y-.34)/.26)
-  return bridge+nose+.24*wing-.09*hollow+lips-.32*x*x
- }
+ const cheek=[0,10,19,29,39,48,55,67,80,92,108,134,154]
  const rows=[]
- const bell=x=>Math.exp(-x*x)
- const section=(count,shape,opacity)=>{
-  for(let j=0;j<count;j++){
-   const t=j/count,points=[]
-   for(let i=-48;i<=48;i++){
-    const x=i/48,a=Math.abs(x)
-    const wing=bell((a-.23)/.12),tip=bell(x/.115)
-    const lip=Math.max(0,1-(x/.67)**2)**1.35,cheek=Math.max(0,(a-.67)/.33)**.9
-    const bow=lip*(.185+.082*(bell((x-.17)/.14)+bell((x+.17)/.14)))
-    const seam=.34+.017*lip*Math.cos(x*10)
-    const nose=-.19+.052*tip-.105*wing+.026*bell((a-.635)/.17)
-    const [y,travel]=shape(t,{a,wing,tip,lip,bow,seam,cheek,nose})
-    const z=depth(x,y)
-    points.push([x,y,z,travel])
-   }
-   rows.push([points,opacity(t)])
-  }
+ function band(steps,ink,y,z,x=cheek){
+  rows.push({steps,ink,points:x.map((a,i)=>[a,y[i],z[i]])})
  }
- const mix=(a,b,t)=>a+(b-a)*t
- // The nose folds back beneath the tip. Interpolate cubic sections from
- // bridge to nostril so each contour can turn past vertical at the wings.
- const bridge=[0,-.85,.22,-.85,.21,-.67,.285,-.71,.31,-.74,.26,-.88,.36,-.93,.55,-1,.71,-1,1,-1]
- const ridge=[0,-.47,.12,-.47,.16,-.51,.24,-.51,.34,-.51,.41,-.46,.425,-.405,.44,-.35,.72,-.58,1,-.64]
- const base=[0,-.17,.09,-.17,.11,-.34,.235,-.34,.355,-.34,.35,-.21,.26,-.21,.48,-.205,.64,-.17,1,-.32]
- for(let j=0;j<=20;j++){
-  const t=j/20,f=t<.46?t/.46:(t-.46)/.54
-  const path=bridge.map((v,i)=>t<.46?mix(v,ridge[i],f):mix(ridge[i],base[i],f))
+ // Bridge, tip and underside. The lateral controls bunch up at the rim
+ // then turn inward and recede to form the two nostril cavities.
+ band(5,0,[-118,-118,-117,-112,-103,-99,-98,-90,-97,-104,-109,-114,-120],
+  [40,38,31,20,11,7,5,4,3,1,-5,-16,-30],[0,9,17,26,32,32,36,47,63,80,103,130,154])
+ band(5,.37,[-74,-74,-73,-69,-63,-57,-55,-61,-70,-83,-99,-109,-116],
+  [53,49,41,29,16,10,8,7,5,2,-5,-16,-30],[0,10,20,30,36,39,40,44,58,77,102,130,154])
+ band(3,.52,[-54,-54,-55,-55,-54,-49,-42,-46,-56,-65,-78,-91,-99],
+  [68,66,58,43,30,18,11,9,7,3,-4,-16,-30],[0,10,20,31,42,48,50,53,60,78,100,130,154])
+ band(4,.49,[-40,-40,-43,-47,-47,-42,-34,-31,-34,-45,-56,-70,-78],
+  [73,70,61,49,41,32,22,12,10,7,-2,-15,-30],[0,10,19,29,41,51,55,54,60,78,103,130,154])
+ band(4,.76,[-24,-24,-35,-42,-40,-32,-22,-20,-25,-31,-40,-52,-58],
+  [62,57,45,38,37,36,29,18,12,8,-2,-15,-30],[0,9,16,27,41,48,46,34,54,81,104,130,154])
+ band(4,.75,[-14,-15,-33,-39,-38,-33,-26,-29,-17,-17,-24,-35,-42],
+  [43,38,24,16,18,24,28,23,14,9,-2,-15,-30],[0,9,14,24,34,40,35,23,49,79,106,130,154])
+ band(3,.41,[-6,-8,-28,-34,-33,-33,-31,-23,-13,-5,-10,-20,-26],
+  [30,29,23,17,17,19,21,19,15,9,-2,-15,-30],[0,9,13,22,30,34,26,28,49,80,106,130,154])
+ // Philtrum flowing into the cupid's bow.
+ band(4,.29,[5,5,-16,-24,-21,-17,-13,-6,5,11,7,-4,-10],
+  [25,28,24,20,19,18,17,16,13,9,-2,-15,-30],[0,10,13,19,28,35,41,52,67,84,108,130,154])
+ band(4,.72,[22,21,6,6,12,17,22,31,39,35,25,15,8],
+  [26,30,30,26,23,21,18,15,13,8,-2,-15,-30])
+ band(5,.88,[35,34,27,28,33,37,40,46,51,49,40,30,27],
+  [37,38,36,33,29,26,23,18,14,9,-3,-16,-30])
+ const seam=rows.length
+ band(5,1,[51,51,49,49,49,50,50,51,51,51,51,51,51],
+  [29,29,28,26,23,20,17,14,11,8,-3,-16,-30])
+ band(4,.72,[74,74,73,71,69,66,63,59,52,53,63,68,70],
+  [37,37,35,32,28,25,22,17,13,8,-3,-16,-30])
+ band(4,1,[98,98,96,93,89,84,78,67,53,56,72,80,88],
+  [24,24,23,21,18,16,14,13,11,7,-4,-16,-30])
+ band(4,.5,[110,110,109,107,102,96,91,80,70,69,84,96,105],
+  [13,13,13,13,12,12,12,11,10,6,-5,-16,-30])
+ band(0,0,[128,128,127,126,123,118,113,107,101,100,110,123,133],
+  [15,15,15,14,13,12,12,11,9,5,-6,-16,-30])
+ // Interpolate vertically through the landmark rows, then evaluate uniform
+ // cubic B-splines across them. Cache the rest mesh and lip displacements.
+ const result=[]
+ function sample(j,t,lower){
+  const at=k=>rows[Math.max(0,Math.min(rows.length-1,k))]
+  const curve=rows[j].points.map((p,i)=>p.map((b,d)=>{
+   const a=at(j-1).points[i][d],c=at(j+1).points[i][d],e=at(j+2).points[i][d]
+   return b+.5*t*(c-a+t*(2*a-5*b+4*c-e+t*(3*(b-c)+e-a)))
+  }))
   const half=[]
-  for(let i=0;i<=48;i++){
-   const k=Math.min(2,Math.floor(i/16)),u=i/16-k,v=1-u
-   const at=n=>v**3*path[n]+3*v*v*u*path[n+2]+3*v*u*u*path[n+4]+u**3*path[n+6]
-   const x=at(6*k),y=at(6*k+1)
-   half.push([x,y,depth(x,y),0])
-  }
-  rows.push([[...half.slice(1).reverse().map(([x,y,z])=>[-x,y,z,0]),...half],.03+.78*t])
- }
- section(11,(t,{a,nose,tip,wing,seam,bow,cheek})=>[
-  mix(nose,seam-bow-.105*cheek,t)+Math.sin(Math.PI*t)*(.094*tip-.03*wing+.026*bell((a-.68)/.14)),0
- ],t=>.93-.54*Math.sin(t*Math.PI))
- section(7,(t,{seam,bow,lip,cheek})=>[seam-(bow+.105*cheek)*(1-t),-.052*t*lip],t=>.56+.44*t)
- section(7,(t,{seam,lip,cheek})=>[seam+(.294*lip+.135*cheek)*t,(.151-.035*t)*lip],t=>1-.4*t)
- section(6,(t,{seam,lip,cheek})=>[mix(seam+.294*lip+.135*cheek,.82,t),.116*(1-t)*lip],t=>.48*(1-t))
- for(const sign of [-1,1]){
-  for(const radius of [1,.68,.36]){
-   const points=[]
-   for(let i=0;i<=32;i++){
-    const theta=i*Math.PI/16,u=radius*Math.cos(theta)
-    const x=sign*(.235+.080*u),y=-.276+.039*radius*Math.sin(theta)-.004*u+.019*u*u
-    points.push([x,y,depth(x,y),0])
+  for(let n=0;n<=88;n++){
+   const k=Math.min(10,Math.floor(n/8)),u=n/8-k,v=1-u
+   const weights=[v**3,4-6*u*u+3*u**3,4-6*v*v+3*v**3,u**3]
+   const point=[0,0,0]
+   for(let l=0;l<4;l++){
+    const index=k+l-1,p=curve[Math.abs(index)],weight=weights[l]/6
+    point[0]+=(index<0?-1:1)*p[0]*weight
+    point[1]+=p[1]*weight
+    point[2]+=p[2]*weight
    }
-   rows.push([points,.84])
+   const [x,y,z]=point
+   const lip=Math.max(0,1-(x/86)**2)**1.42
+   const distance=Math.abs(j+t-seam)
+   const travel=lip*Math.max(0,1-(distance/(lower?3.6:1.72))**2)**2
+   // Turn the outer cheek away from the viewer without flattening the tip.
+   const depth=z/116-.12*(x/130)**4
+   half.push([x/130,y/130,depth,travel*(lower ? .166 : -.073),travel*.035])
   }
+  const mirrored=half.slice(1).reverse().map(([x,...rest])=>[-x,...rest])
+  result.push([[...mirrored,...half],at(j).ink*(1-t)+at(j+1).ink*t])
  }
- return rows
+ for(let j=0;j<rows.length-1;j++){
+  const steps=rows[j].steps
+  for(let i=0;i<steps;i++){
+   // Crowd the contours at the opening, with separate upper and lower rims.
+   let t=i/steps
+   if(j===seam)t=t**1.55
+   if(j===seam-1)t=1-(1-t)**1.45
+   sample(j,t,j>=seam)
+  }
+  if(j===seam-1)sample(j,1,false)
+ }
+ return result
 }
-const contours=voiceContours()
+let contours
 // Preserve the blue speaker on default themes and honour custom accents.
 function elleInk(palette){
  const accent=palette.blue?.toUpperCase()
@@ -2042,7 +2061,8 @@ function elleInk(palette){
 }
 const portraitOffset=1.24,stageScale=.78
 const front={yaw:0,pitch:0,zoom:1}
-function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
+function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front,hostScale=1){
+ contours??=voiceContours()
  const top=thumb?0:Math.min(22,h*.17),bottom=thumb?h:h*.585
  const fit=Math.min(w*.165,(bottom-top)*.39),cy=(top+bottom)/2
  const scale=fit*camera.zoom
@@ -2056,35 +2076,57 @@ function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
  for(let side=0;side<2;side++){
   const color=side ? palette.ink : elleInk(palette),offset=side?portraitOffset:-portraitOffset
   const si=Math.sin(side?-yaw:yaw)
-  const cx=w/2+offset*Math.min(w*.17,fit*1.19)
+  const cx=w/2+offset*Math.min(w*.17,fit*1.05)
   const amount=speaker==='AB'[side]?opening:0
-  const fade=c.createLinearGradient?.(cx-scale*.96,0,cx+scale*.96,0)
+  const fade=c.createRadialGradient?.(cx,cy,0,cx,cy,scale*1.055)
   if(fade?.addColorStop){
-   for(const [at,alpha] of [[0,'00'],[.13,'38'],[.29,'ed'],[.71,'ed'],[.87,'38'],[1,'00']])
+   for(const [at,alpha] of [[0,'ff'],[.42,'ff'],[.57,'df'],[.72,'ac'],[.83,'4b'],[.94,'0a'],[1,'00']])
     fade.addColorStop(at,color+alpha)
   }
   c.strokeStyle=fade||color
-  c.lineWidth=Math.min(1.25,Math.max(.58,scale*.012))
+  c.lineWidth=Math.max(.55/Math.max(1,hostScale),scale*.0072)
+  const profile=Math.max(Math.abs(si),Math.abs(sb))
+  const fadeSides=Math.max(0,(profile-.3)/.7)
+  const weights=[.045,.23,.53,.83,1]
   for(const [row,alpha] of contours){
-   const points=geometry?[]:null
+   let points=geometry?[]:null
+   // Carry the cheek fade around the silhouette in profile. The Stage
+   // renderer accepts a single opacity per stroke, so share those spans.
+   const opacity=alpha*Math.min(1,.7+scale*hostScale/180)
+   let weight=weights[0]
    c.beginPath()
    for(let i=0;i<row.length;i++){
-    const [x,rest,z,travel]=row[i],y=rest+travel*amount
+    const [x,rest,depth,travel,pout]=row[i],y=rest+travel*amount,z=depth+pout*amount
     const axis=z*co-x*si
-    const k=scale*6/(6-axis*cb+y*sb)
+    const k=scale*14/(14-axis*cb+y*sb)
     const X=cx+(x*co+z*si)*k,Y=cy+(y*cb+axis*sb)*k
     if(i===0)c.moveTo(X,Y)
     else c.lineTo(X,Y)
     // Stage has its own camera. Keep its input in model coordinates.
     if(points)points.push([stageScale*(offset+x),-stageScale*y,stageScale*z])
+    const edge=Math.min(i,row.length-1-i)
+    if(edge<=24&&edge%6===0&&i>0&&(points||fadeSides)){
+     if(points){
+      geometry.push([points,color,alpha*weight])
+      points=[points.at(-1)]
+     }
+     if(fadeSides){
+      c.globalAlpha=opacity*(1-(1-weight)*fadeSides)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(X,Y)
+     }
+     if(edge)weight=weights[i<row.length/2?edge/6:edge/6-1]
+    }
    }
-   // Thin out densely packed lines on small cards without dropping Stage vertices.
-   c.globalAlpha=alpha*Math.min(1,.52+scale/180)
-   c.stroke()
-   if(points)geometry.push([points,color,alpha])
+   if(!fadeSides){c.globalAlpha=opacity;c.stroke()}
   }
  }
  c.restore()
+}
+
+function portraitResolution(w,h,pixelRatio,zoom){
+ return Math.min(pixelRatio*zoom,4096/Math.max(w,h),Math.sqrt(8000000/(w*h)))
 }
 
 function mountPresque(host,query){
@@ -2345,14 +2387,18 @@ function mountPresque(host,query){
  function draw(ms){
   const w=thumb?206:canvas.clientWidth,h=thumb?96:canvas.clientHeight
   if(!w||!h)return
-  const dpr=thumb?1:Math.min(devicePixelRatio,2),c=canvas.getContext('2d')
+  // Canvas zoom is a CSS transform and leaves clientWidth unchanged.
+  // Limit oversized backing stores on very large cards.
+  const display=thumb?1:Math.max(1,host.canvasZoom?.()||1)
+  const dpr=thumb?1:portraitResolution(w,h,devicePixelRatio,display)
+  const c=canvas.getContext('2d')
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
   const energy=bus?bus.power():active?.38+.15*Math.sin(ms*.017):0
   host.power=energy;host.motionTime=ms*.001
   const g=host.geometry?[]:null
   const opening=thumb ? .78 : active ? Math.sqrt(energy) : 0
-  drawVoices(c,w,h,thumb,palette,thumb?'A':now?.who,opening,g,camera)
+  drawVoices(c,w,h,thumb,palette,thumb?'A':now?.who,opening,g,camera,display)
   if(g)host.geometry=g
   if(thumb)return
   c.globalAlpha=1;c.textBaseline='middle'
@@ -2399,7 +2445,7 @@ function mountPresque(host,query){
   stop(){orbit.stop();clearTimeout(wheelTimer);ended=true;live=false;clearInterval(roomTimer);soundOff()}
  }
 }
-return { drawVoices, mountPresque, settings, spec, pauseTime };
+return { drawVoices, portraitResolution, mountPresque, settings, spec, pauseTime };
 
 })();
 
@@ -7870,7 +7916,7 @@ function create(data){
   u.chaoticSeed=u.host.chaoticSeed=chaoticSeed(u.chaoticSeed);
  }
  if(!u.state&&u.id!=='PM-01'&&u.id!=='VOX-01'){let v=u.api.state();u.api.view(v.yaw,v.pitch,v.zoom*(u.id==='SPC-01'?.82:u.id==='SEQ-03'?.99:1.09))}
- if(u.id==='VOX-01'){u.host.editCamera=before;enginePicker(u,heading,close)}
+ if(u.id==='VOX-01'){u.host.canvasZoom=()=>z;u.host.editCamera=before;enginePicker(u,heading,close)}
  u.quick=el(frame,'div','quick');controls(u,u.quick,true)
  if(u.api.bank){
   attachBank(u)
