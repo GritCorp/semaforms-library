@@ -442,7 +442,7 @@ body{--mixH:min(302px,43dvh)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2027-01-02">2 January 2027</time></h3>
-<p><b>Presque portraits.</b> <a href="?element=VOX-01" target="_blank" rel="noopener">Open Presque</a> and enable Sound. The two 3D portraits now start farther back. Drag to rotate, flick to spin, tap to stop and pinch or scroll to zoom. Double-click to face forward again. Watch Elle on the left and Lui on the right as their lips move with each phrase.</p>
+<p><b>Presque portraits.</b> <a href="?element=VOX-01" target="_blank" rel="noopener">Open Presque</a> and enable Sound. Drag right to turn the two portraits towards each other. Flick to spin them in opposite directions, tap to stop and pinch or scroll to zoom. Double-click to face forward again. Watch Elle on the left and Lui on the right as their lips move with each phrase.</p>
 <p><b>Canvas mixer.</b> Open Mixer beside Drive. Each instrument gets its own channel with a fader, pan, mute and solo. Open ··· for gain, EQ and shared reverb and delay sends. The mix saves with your composition.</p>
 <p><b>Stereo limiter.</b> A new lookahead limiter helps keep voices clear over deep kicks. The master strip shows gain reduction (GR). If it stays high, lower the loudest channel.</p>
 <p><b>Public source.</b> The <a href="https://github.com/GritCorp/semaforms-library/tree/main/web/canvas" target="_blank" rel="noopener noreferrer">Canvas library</a> now includes all 76 elements, the mixer and the build guide.</p></section>
@@ -491,7 +491,7 @@ body{--mixH:min(302px,43dvh)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: db874cb6e80ce90997c55f6b438c0775a40e4884071f13ecc2b9f09fa6292a6b
+// Canvas build SHA-256: c0e9d36819e705bccd3b4955703f8bfe6a67c2b8668e14f6edb930222ac5ec1c
 // src/audio/mixer.js
 const module_src_audio_mixer_js=(()=>{
 const stripBounds={trim:[-24,12],low:[-12,12],mid:[-12,12],high:[-12,12],pan:[-100,100],level:[-60,6],room:[0,100],echo:[0,100]}
@@ -2040,20 +2040,22 @@ function elleInk(palette){
  if(accent==='#FF6251'&&palette.paper?.toUpperCase()==='#232323')return '#80AEFF'
  return palette.blue
 }
+const portraitOffset=1.24,stageScale=.78
 const front={yaw:0,pitch:0,zoom:1}
 function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
  const top=thumb?0:Math.min(22,h*.17),bottom=thumb?h:h*.585
  const fit=Math.min(w*.165,(bottom-top)*.39),cy=(top+bottom)/2
  const scale=fit*camera.zoom
  const yaw=camera.yaw*Math.PI/180,pitch=camera.pitch*Math.PI/180
- const co=Math.cos(yaw),si=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
+ const co=Math.cos(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
  // Orbit each portrait about its own centre so the voices never trade places.
  c.save()
  c.beginPath()
  c.rect(0,top,w,bottom-top)
  c.clip()
  for(let side=0;side<2;side++){
-  const color=side ? palette.ink : elleInk(palette),offset=side?1.24:-1.24
+  const color=side ? palette.ink : elleInk(palette),offset=side?portraitOffset:-portraitOffset
+  const si=Math.sin(side?-yaw:yaw)
   const cx=w/2+offset*Math.min(w*.17,fit*1.19)
   const amount=speaker==='AB'[side]?opening:0
   const fade=c.createLinearGradient?.(cx-scale*.96,0,cx+scale*.96,0)
@@ -2074,7 +2076,7 @@ function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
     if(i===0)c.moveTo(X,Y)
     else c.lineTo(X,Y)
     // Stage has its own camera. Keep its input in model coordinates.
-    if(points)points.push([.78*(offset+x),-.78*y,.78*z])
+    if(points)points.push([stageScale*(offset+x),-stageScale*y,stageScale*z])
    }
    // Thin out densely packed lines on small cards without dropping Stage vertices.
    c.globalAlpha=alpha*Math.min(1,.52+scale/180)
@@ -2087,8 +2089,9 @@ function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
 
 function mountPresque(host,query){
  const thumb=query.has('thumb'),root=host.shadowRoot||host.attachShadow({mode:'open'})
- root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice. Drag to rotate, flick to spin and double-click to reset.</span>'
+ root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice. Drag right to turn them towards each other, flick to spin and double-click to reset.</span>'
  const canvas=root.getElementById('canvas')
+ host.portraitPivot=stageScale*portraitOffset
  const camera={...front}
  const orbit=orbitDrag(canvas,camera,{yaw:.6,pitch:.45,min:.4,max:3,
   start:()=>host.editCamera?.(),finish:()=>host.saveCamera?.()})
@@ -4646,7 +4649,10 @@ function drawScene(canvas,units,cam,theme,wide=false){
  const pos=units.map(u=>[(u.x+u.w/2)/65,(u.y+u.h/2)/65])
  const xs=pos.map(v=>v[0]),zs=pos.map(v=>v[1])
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2
- const az=cam.yaw*rad,el=cam.pitch*rad,C=Math.cos(az),S=Math.sin(az),P=Math.sin(el),Q=Math.cos(el)
+ // In a portrait preview the horizontal gesture turns the two speakers
+ // locally. The wide Stage camera still orbits the entire composition.
+ const pairedPreview=!wide&&units.length===1&&units[0].host.portraitPivot
+ const az=pairedPreview?0:cam.yaw*rad,el=cam.pitch*rad,C=Math.cos(az),S=Math.sin(az),P=Math.sin(el),Q=Math.cos(el)
  const span=Math.max(6,2*Math.max(...xs.map(x=>Math.abs(x-cx)))+5.7,2*Math.max(...zs.map(z=>Math.abs(z-cz)))+5.7)
  const scale=Math.min(w/span,h/(4.8+(span-6)*.52))*(wide?cam.scale/100:1)
  const eye=span*1.65
@@ -4664,10 +4670,11 @@ function drawScene(canvas,units,cam,theme,wide=false){
  const order=units.map((u,i)=>({u,x:xs[i]-cx,z:zs[i]-cz})).sort((a,b)=>(a.x-b.x)*S+(a.z-b.z)*C)
  for(const {u,x,z} of order){
   const v=u.visual,t=u.host.motionTime||0,signal=u.input&&u.id!=='PM-01'?inputLevel(u):u.host.power||0
-  const a=(v.spin*t+(wide?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
+  const a=(v.spin*t+(wide||pairedPreview?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
   const co=Math.cos(a),si=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b)
   const size=v.scale/100,amp=1+signal*v.react*.008
   const dots=v.form!=='Wire',wire=v.form!=='Particles'
+  const pivot=u.host.portraitPivot
   function place(p){
    let X=p[0],Y=p[1]*v.height*.01*amp,Z=p[2]
    if(v.effect==='Fold'){
@@ -4678,8 +4685,11 @@ function drawScene(canvas,units,cam,theme,wide=false){
     const band=Math.floor((X+.47*Z)*3.3+t*.3)
     Y+=Math.sin(band*21.7+t*1.8)*.46;X+=.14*Math.sin(band*4+t)
    }
-   const zz=Z*co+X*si
-   return project(x+(X*co-Z*si)*size,(Y*cb-zz*sb)*size,z+(zz*cb+Y*sb)*size)
+   // Each portrait stays on its own side as the pair counter-rotates.
+   const centre=pivot?Math.sign(p[0])*pivot:0
+   const sine=centre<0?-si:si
+   const zz=Z*co+(X-centre)*sine
+   return project(x+(centre+(X-centre)*co-Z*sine)*size,(Y*cb-zz*sb)*size,z+(zz*cb+Y*sb)*size)
   }
   let budget=wide?Math.max(3500,95000/units.length):14000
   const slit=v.effect==='Slit light'

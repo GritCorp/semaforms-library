@@ -282,3 +282,24 @@ test('Presque animates only the speaking lips and keeps both noses still',()=>{
   assert(raised&&lowered)
  }
 })
+
+test('Presque quarter turn brings both noses inward on the card, Visuals and Stage',()=>{
+ const palette={blue:'#0061FF',ink:'#171816'}
+ const xs=[[],[]]
+ const trace=x=>xs[x<300?0:1].push(x)
+ const c={save:noop,restore:noop,rect:noop,clip:noop,beginPath:noop,moveTo:trace,lineTo:trace,stroke:noop,
+  setTransform:noop,clearRect:noop,fillRect:noop}
+ const geometry=[]
+ drawVoices(c,600,400,true,palette,'A',0,geometry,{yaw:90,pitch:0,zoom:1})
+ // The projecting noses extend further towards the centre than the backs.
+ assert(Math.max(...xs[0])>230)
+ assert(Math.min(...xs[1])<370)
+ const canvas={clientWidth:600,clientHeight:400,getContext:()=>c}
+ const visual={form:'Wire',scale:100,height:100,react:0,spin:15,yaw:30,pitch:0}
+ const host={portraitPivot:1,geometry:[-1,1].map(x=>[[[x,0,0],[x,0,.5]],palette.ink,1]),motionTime:4}
+ for(const wide of [false,true]){
+  xs[0].length=xs[1].length=0
+  drawScene(canvas,[{host,visual,x:0,y:0,w:600,h:400}],wide?{yaw:0,pitch:0,scale:100}:visual,palette,wide)
+  assert(xs[0][1]>xs[0][0]&&xs[1][1]<xs[1][0])
+ }
+})

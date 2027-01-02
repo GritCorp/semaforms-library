@@ -105,20 +105,22 @@ function elleInk(palette){
  if(accent==='#FF6251'&&palette.paper?.toUpperCase()==='#232323')return '#80AEFF'
  return palette.blue
 }
+const portraitOffset=1.24,stageScale=.78
 const front={yaw:0,pitch:0,zoom:1}
 function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
  const top=thumb?0:Math.min(22,h*.17),bottom=thumb?h:h*.585
  const fit=Math.min(w*.165,(bottom-top)*.39),cy=(top+bottom)/2
  const scale=fit*camera.zoom
  const yaw=camera.yaw*Math.PI/180,pitch=camera.pitch*Math.PI/180
- const co=Math.cos(yaw),si=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
+ const co=Math.cos(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
  // Orbit each portrait about its own centre so the voices never trade places.
  c.save()
  c.beginPath()
  c.rect(0,top,w,bottom-top)
  c.clip()
  for(let side=0;side<2;side++){
-  const color=side ? palette.ink : elleInk(palette),offset=side?1.24:-1.24
+  const color=side ? palette.ink : elleInk(palette),offset=side?portraitOffset:-portraitOffset
+  const si=Math.sin(side?-yaw:yaw)
   const cx=w/2+offset*Math.min(w*.17,fit*1.19)
   const amount=speaker==='AB'[side]?opening:0
   const fade=c.createLinearGradient?.(cx-scale*.96,0,cx+scale*.96,0)
@@ -139,7 +141,7 @@ function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
     if(i===0)c.moveTo(X,Y)
     else c.lineTo(X,Y)
     // Stage has its own camera. Keep its input in model coordinates.
-    if(points)points.push([.78*(offset+x),-.78*y,.78*z])
+    if(points)points.push([stageScale*(offset+x),-stageScale*y,stageScale*z])
    }
    // Thin out densely packed lines on small cards without dropping Stage vertices.
    c.globalAlpha=alpha*Math.min(1,.52+scale/180)
@@ -152,8 +154,9 @@ function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry,camera=front){
 
 function mountPresque(host,query){
  const thumb=query.has('thumb'),root=host.shadowRoot||host.attachShadow({mode:'open'})
- root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice. Drag to rotate, flick to spin and double-click to reset.</span>'
+ root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice. Drag right to turn them towards each other, flick to spin and double-click to reset.</span>'
  const canvas=root.getElementById('canvas')
+ host.portraitPivot=stageScale*portraitOffset
  const camera={...front}
  const orbit=orbitDrag(canvas,camera,{yaw:.6,pitch:.45,min:.4,max:3,
   start:()=>host.editCamera?.(),finish:()=>host.saveCamera?.()})

@@ -24,7 +24,10 @@ function drawScene(canvas,units,cam,theme,wide=false){
  const pos=units.map(u=>[(u.x+u.w/2)/65,(u.y+u.h/2)/65])
  const xs=pos.map(v=>v[0]),zs=pos.map(v=>v[1])
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2
- const az=cam.yaw*rad,el=cam.pitch*rad,C=Math.cos(az),S=Math.sin(az),P=Math.sin(el),Q=Math.cos(el)
+ // In a portrait preview the horizontal gesture turns the two speakers
+ // locally. The wide Stage camera still orbits the entire composition.
+ const pairedPreview=!wide&&units.length===1&&units[0].host.portraitPivot
+ const az=pairedPreview?0:cam.yaw*rad,el=cam.pitch*rad,C=Math.cos(az),S=Math.sin(az),P=Math.sin(el),Q=Math.cos(el)
  const span=Math.max(6,2*Math.max(...xs.map(x=>Math.abs(x-cx)))+5.7,2*Math.max(...zs.map(z=>Math.abs(z-cz)))+5.7)
  const scale=Math.min(w/span,h/(4.8+(span-6)*.52))*(wide?cam.scale/100:1)
  const eye=span*1.65
@@ -42,10 +45,11 @@ function drawScene(canvas,units,cam,theme,wide=false){
  const order=units.map((u,i)=>({u,x:xs[i]-cx,z:zs[i]-cz})).sort((a,b)=>(a.x-b.x)*S+(a.z-b.z)*C)
  for(const {u,x,z} of order){
   const v=u.visual,t=u.host.motionTime||0,signal=u.input&&u.id!=='PM-01'?inputLevel(u):u.host.power||0
-  const a=(v.spin*t+(wide?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
+  const a=(v.spin*t+(wide||pairedPreview?v.yaw:0))*rad,b=(wide?v.pitch:0)*rad
   const co=Math.cos(a),si=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b)
   const size=v.scale/100,amp=1+signal*v.react*.008
   const dots=v.form!=='Wire',wire=v.form!=='Particles'
+  const pivot=u.host.portraitPivot
   function place(p){
    let X=p[0],Y=p[1]*v.height*.01*amp,Z=p[2]
    if(v.effect==='Fold'){
@@ -56,8 +60,11 @@ function drawScene(canvas,units,cam,theme,wide=false){
     const band=Math.floor((X+.47*Z)*3.3+t*.3)
     Y+=Math.sin(band*21.7+t*1.8)*.46;X+=.14*Math.sin(band*4+t)
    }
-   const zz=Z*co+X*si
-   return project(x+(X*co-Z*si)*size,(Y*cb-zz*sb)*size,z+(zz*cb+Y*sb)*size)
+   // Each portrait stays on its own side as the pair counter-rotates.
+   const centre=pivot?Math.sign(p[0])*pivot:0
+   const sine=centre<0?-si:si
+   const zz=Z*co+(X-centre)*sine
+   return project(x+(centre+(X-centre)*co-Z*sine)*size,(Y*cb-zz*sb)*size,z+(zz*cb+Y*sb)*size)
   }
   let budget=wide?Math.max(3500,95000/units.length):14000
   const slit=v.effect==='Slit light'
