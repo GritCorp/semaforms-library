@@ -442,6 +442,7 @@ body{--mixH:min(302px,43dvh)}
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
 <section><h3><time datetime="2027-01-02">2 January 2027</time></h3>
+<p><b>Presque portraits.</b> <a href="?element=VOX-01" target="_blank" rel="noopener">Open Presque</a> and enable Sound. Fine lines trace each nose and mouth. Watch Elle on the left and Lui on the right as their lips move with each phrase.</p>
 <p><b>Canvas mixer.</b> Open Mixer beside Drive. Each instrument gets its own channel with a fader, pan, mute and solo. Open ··· for gain, EQ and shared reverb and delay sends. The mix saves with your composition.</p>
 <p><b>Stereo limiter.</b> A new lookahead limiter helps keep voices clear over deep kicks. The master strip shows gain reduction (GR). If it stays high, lower the loudest channel.</p>
 <p><b>Public source.</b> The <a href="https://github.com/GritCorp/semaforms-library/tree/main/web/canvas" target="_blank" rel="noopener noreferrer">Canvas library</a> now includes all 76 elements, the mixer and the build guide.</p></section>
@@ -490,7 +491,7 @@ body{--mixH:min(302px,43dvh)}
 <p>Rec captures the drawings and instrument audio. Drag the recording preview to move it. Stop with the timer, then save the take locally. Reviewing the take switches live sound off.</p><p>Changes are saved in this browser. Export from File to keep a copy. Reopening restores settings and placement, then restarts the simulations with audio off.</p></dialog>
 <!-- SEMAFORMS Canvas build: generated from src/; edit source, not this output. -->
 <script type="module">
-// Canvas build SHA-256: 5da7f448b2ac24f6ec02642c4558546664a3610ec9839ea9d7dce707f0caa4f1
+// Canvas build SHA-256: f6bcc1de896a0cfec27fbacb8882fcd35fd67760cf7f43a0a06d669d3434c50e
 // src/audio/mixer.js
 const module_src_audio_mixer_js=(()=>{
 const stripBounds={trim:[-24,12],low:[-12,12],mid:[-12,12],high:[-12,12],pan:[-100,100],level:[-60,6],room:[0,100],echo:[0,100]}
@@ -1873,9 +1874,93 @@ async function ask(op,data={},audio=false){
  return audio?r.arrayBuffer():r.json()
 }
 const pauseTime=(p,act,noise)=>1000*(act==='repos'?p.rest:p.gap)*(1+p.variation*.01*noise)
+// Horizontal sections through the nose, philtrum and lips. Each vertex stores
+// its resting height and how far it travels when the speaker opens their mouth.
+function voiceContours(){
+ const rows=[]
+ const bell=x=>Math.exp(-x*x)
+ const section=(count,shape,opacity)=>{
+  for(let j=0;j<count;j++){
+   const t=j/count,points=[]
+   for(let i=-48;i<=48;i++){
+    const x=i/48,a=Math.abs(x)
+    const bridge=1/(1+(x/.36)**6),wing=bell((a-.23)/.12),tip=bell(x/.115)
+    const lip=Math.max(0,1-(x/.67)**2),cheek=Math.max(0,(a-.67)/.33)
+    const bow=lip*(.17+.083*(bell((x-.17)/.14)+bell((x+.17)/.14)))
+    const seam=.34+.017*lip*Math.cos(x*10)
+    const nose=-.225+.114*tip-.044*wing+.02*bridge
+    const [y,travel]=shape(t,{a,bridge,wing,tip,lip,bow,seam,cheek,nose})
+    const z=.42*bridge*bell((y+.34)/.36)+.18*lip*bell((y-.34)/.27)
+    points.push([x,y,z,travel])
+   }
+   rows.push([points,opacity(t)])
+  }
+ }
+ const mix=(a,b,t)=>a+(b-a)*t
+ section(14,(t,{a,bridge,nose})=>[
+  mix(-.91,nose,t)-Math.sin(t*Math.PI)*(.145*bridge-.054*bell(a/.17))
+   -.136*t**4*bell((a-.235)/.15)+.09*(1-t)*(1-bridge),0
+ ],t=>.08+.86*t)
+ section(9,(t,{nose,tip,wing,seam,bow,cheek})=>[
+  mix(nose,seam-bow-.13*cheek,t)+Math.sin(Math.PI*t)*(.034*tip+.065*wing),0
+ ],t=>.93-.54*Math.sin(t*Math.PI))
+ section(7,(t,{seam,bow,lip,cheek})=>[seam-(bow+.13*cheek)*(1-t),-.052*t*lip],t=>.56+.44*t)
+ section(7,(t,{seam,lip,cheek})=>[seam+(.26*lip+.13*cheek)*t,(.19-.047*t)*lip],t=>1-.4*t)
+ section(6,(t,{seam,lip,cheek})=>[mix(seam+.26*lip+.13*cheek,.82,t),.143*(1-t)*lip],t=>.48*(1-t))
+ for(const sign of [-1,1]){
+  for(const radius of [1,.68,.36]){
+   const points=[]
+   for(let i=0;i<=32;i++){
+    const theta=i*Math.PI/16,u=radius*Math.cos(theta)
+    points.push([sign*(.235+.101*u),-.291+.039*radius*Math.sin(theta)-.01*u+.022*u*u,.25,0])
+   }
+   rows.push([points,.84])
+  }
+ }
+ return rows
+}
+const contours=voiceContours()
+// Preserve the blue speaker on default themes and honour custom accents.
+function elleInk(palette){
+ const accent=palette.blue?.toUpperCase()
+ if(accent==='#FF2600'&&palette.paper?.toUpperCase()==='#FFECD5')return '#0061FF'
+ if(accent==='#FF6251'&&palette.paper?.toUpperCase()==='#232323')return '#80AEFF'
+ return palette.blue
+}
+function drawVoices(c,w,h,thumb,palette,speaker,opening,geometry){
+ const top=thumb?0:Math.min(22,h*.17),bottom=thumb?h:h*.585
+ const scale=Math.min(w*.222,(bottom-top)/1.8),cy=(top+bottom)/2
+ for(let side=0;side<2;side++){
+  const color=side ? palette.ink : elleInk(palette),offset=side?1.09:-1.09
+  const cx=w/2+offset*Math.min(w*.225,scale*1.23)
+  const amount=speaker==='AB'[side]?opening:0
+  const fade=c.createLinearGradient?.(cx-scale,0,cx+scale,0)
+  if(fade?.addColorStop){
+   for(const [at,alpha] of [[0,'00'],[.17,'88'],[.29,'ff'],[.71,'ff'],[.83,'88'],[1,'00']])
+    fade.addColorStop(at,color+alpha)
+  }
+  c.strokeStyle=fade||color
+  c.lineWidth=Math.min(1.35,Math.max(.72,scale*.014))
+  for(const [row,alpha] of contours){
+   const points=geometry?[]:null
+   c.beginPath()
+   for(let i=0;i<row.length;i++){
+    const [x,rest,z,travel]=row[i],y=rest+travel*amount
+    if(i===0)c.moveTo(cx+scale*x,cy+scale*y)
+    else c.lineTo(cx+scale*x,cy+scale*y)
+    if(points)points.push([offset+x,-y,z])
+   }
+   c.globalAlpha=alpha
+   c.stroke()
+   if(points)geometry.push([points,color,alpha])
+  }
+ }
+ c.globalAlpha=1
+}
+
 function mountPresque(host,query){
  const thumb=query.has('thumb'),root=host.shadowRoot||host.attachShadow({mode:'open'})
- root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two resonating fields. A is left, B is right. Their amplitude follows the speech signal in the Mac edition.</span>'
+ root.innerHTML='<style>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}</style><canvas id="canvas" aria-label="Presque · French dialogue"></canvas><span id="axisHint" hidden>Two front-facing noses and mouths. Elle is on the left and Lui on the right. The speaking mouth opens with the voice.</span>'
  const canvas=root.getElementById('canvas')
  const params=settings()
  let palette={},gain=65,on=false,running=false,live=false,held=false,ended=false,engine,now,before,ready=null,cache=null,active=false,waiting=false
@@ -2117,35 +2202,17 @@ function mountPresque(host,query){
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
   const energy=bus?bus.power():active?.38+.15*Math.sin(ms*.017):0
   host.power=energy;host.motionTime=ms*.001
-  const g=[],cy=thumb?h*.5:h*.35,height=thumb?h*.44:h*.225
-  for(let side=0;side<2;side++){
-   const talking=now?.who==='AB'[side],col=side?palette.ink:palette.blue
-   c.strokeStyle=col;c.lineWidth=1
-   const power=thumb?.48:talking?energy:.01
-   for(let j=0;j<29;j++){
-    const pts=[],angle=j*Math.PI*2/29
-    c.beginPath()
-    for(let i=0;i<=52;i++){
-     const a=i/52,x=(a-.5)*1.84,env=Math.sin(a*Math.PI)**.62
-     const phase=(side?1:-1)*a*7+angle+(running||thumb?ms*.0006:0)
-     const amp=(.57+.14*Math.cos(a*11+side*2)+power*.45)*env
-     const y=amp*Math.sin(phase)+.17*env*Math.sin(phase*2+power*4),z=amp*Math.cos(phase)
-     const X=w*(.5+((side?1:-1)*1.05+x)*.221),Y=cy+y*height
-     if(!i)c.moveTo(X,Y);else c.lineTo(X,Y)
-     if(host.geometry)pts.push([x+(side?1:-1)*1.05,y,z])
-    }
-    c.globalAlpha=.16+.5*(j%6===0?1:.24)+.12*power;c.stroke()
-    if(host.geometry)g.push([pts,col,c.globalAlpha])
-   }
-  }
-  if(host.geometry)host.geometry=g
+  const g=host.geometry?[]:null
+  const opening=thumb ? .78 : active ? Math.sqrt(energy) : 0
+  drawVoices(c,w,h,thumb,palette,thumb?'A':now?.who,opening,g)
+  if(g)host.geometry=g
   if(thumb)return
   c.globalAlpha=1;c.textBaseline='middle'
   c.font='11px ui-monospace,monospace';c.fillStyle=palette.mid
   const statusText=notice||inputMessage||(held?'Hold':!room?'Waiting for presence':!on?'Sound off':!running?'Paused':status)
   c.textAlign='left';c.fillText(label,14,13,w*.47)
   c.textAlign='right';c.fillText(statusText,w-14,13,w*.49)
-  c.fillStyle=now?.who==='A'?palette.blue:palette.ink;c.textAlign='center'
+  c.fillStyle=now?.who==='A'?elleInk(palette):palette.ink;c.textAlign='center'
   let size=Math.max(11,Math.min(20,w*.041,h*.103)),lines=[]
   for(;size>=9;size--){
    c.font='500 '+size+'px Arial,sans-serif';lines=['']
@@ -2184,7 +2251,7 @@ function mountPresque(host,query){
   stop(){ended=true;live=false;clearInterval(roomTimer);soundOff()}
  }
 }
-return { mountPresque, settings, spec, pauseTime };
+return { drawVoices, mountPresque, settings, spec, pauseTime };
 
 })();
 

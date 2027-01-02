@@ -90,7 +90,7 @@ async function controllerFixture(){
  return {script,find,byText}
 }
 import { pitchTime, chamber, gains } from '../src/audio/dialogue.js'
-import { pauseTime,settings } from '../src/elements/presque.js'
+import { drawVoices,pauseTime,settings } from '../src/elements/presque.js'
 import { readFileSync } from 'node:fs'
 import { takes } from '../src/audio/takes.js'
 test('Presque startup, settings, duplication, stage, restore and hot controls',async()=>{
@@ -232,5 +232,31 @@ test('Three scenes contain 18 standalone mono MP3 takes',()=>{
   const b=Buffer.from(t.audio,'base64')
   assert(b.length>3500 && b[0]===255 && (b[1]&224)===224)
   assert(t.text && ['A','B'].includes(t.who))
+ }
+})
+
+test('Presque animates only the speaking lips and keeps both noses still',()=>{
+ const palette={blue:'#0061FF',ink:'#171816'}
+ const c={beginPath(){},moveTo(){},lineTo(){},stroke(){}}
+ function render(speaker,opening){
+  const geometry=[]
+  drawVoices(c,438,216,false,palette,speaker,opening,geometry)
+  return geometry
+ }
+ const rest=render('A',0)
+ for(const [speaker,colour] of [['A',palette.blue],['B',palette.ink]]){
+  const speaking=render(speaker,1)
+  let raised=false,lowered=false
+  for(const [i,[row,ink]] of rest.entries()){
+   for(const [j,[x,y,z]] of row.entries()){
+    const [X,Y,Z]=speaking[i][0][j]
+    assert.equal(X,x)
+    assert.equal(Z,z)
+    if(ink!==colour||y>0)assert.equal(Y,y)
+    raised ||= Y>y
+    lowered ||= Y<y
+   }
+  }
+  assert(raised&&lowered)
  }
 })
