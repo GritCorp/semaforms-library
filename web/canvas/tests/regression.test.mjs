@@ -67,7 +67,7 @@ test('reproducible, dependency-free single HTML build; approved Prism shell and 
  assert.equal(after,before);
  const shell=read('shell.html');
  // Canvas mixer, strip controls, guide and compact toolbar. Retain the original Recorder as the audio and catalogue reference.
- assert.equal(createHash('sha256').update(shell).digest('hex'),'8e000134541ccaa650c7646ae6a24e83d3ba9c99c223d393c5d082b13ff4a24d');
+ assert.equal(createHash('sha256').update(shell).digest('hex'),'8330085460472ddb2e1135ab134304d8bea0702d26ec237ca7ed2c6e99325d4e');
  const marker=after.match(/<script type="module">\n\/\/ Canvas build SHA-256: ([a-f0-9]{64})\n([\s\S]*?)\n<\/script>/);
  assert.ok(marker,'Canvas release fingerprint');
  assert.equal(marker[1],createHash('sha256').update(shell).update('\0').update(marker[2]).digest('hex'));
@@ -162,5 +162,12 @@ test('Change log follows About and lists the archive newest first',()=>{
  const log=shell.split('<dialog id="changeLog"')[1].split('</dialog>')[0];
  const dates=Array.from(log.matchAll(/<time datetime="([0-9-]+)"/g),m=>m[1]);
  assert.deepEqual(dates,[...new Set(dates)].sort().reverse());
- for(const day of [29,28,25,23,21])assert.ok(dates.includes('2026-12-'+day));
+ for(const day of [31,30,29,28,25,23,21])assert.ok(dates.includes('2026-12-'+day));
+ const sections=new Map(Array.from(log.matchAll(/<section><h3><time datetime="([0-9-]+)"[^>]*>[\s\S]*?<\/section>/g),m=>[m[1],m[0]]));
+ for(const [date,entry] of [['2027-01-02','Canvas mixer'],['2027-01-02','Stereo limiter'],['2027-01-01','Presque'],['2026-12-31','Triptych beat loop']]){
+  const label='<b>'+entry+'.</b>';
+  assert.ok(sections.get(date)?.includes(label),entry+' belongs under '+date);
+  assert.equal(log.split(label).length,2,entry+' must appear once');
+ }
+ assert.ok(sections.get('2027-01-01').includes('href="?element=VOX-01"'));
 });

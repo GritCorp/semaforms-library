@@ -43,6 +43,6 @@ node build.mjs
 node --test --test-concurrency=1 tests/*.test.mjs
 ```
 
-The build produces [index.html](index.html), [spectral-worklet.js](spectral-worklet.js), [chaotic-worklet.js](chaotic-worklet.js) and [source-lines.js](src/ui/source-lines.js). Keep the two worklets beside the HTML. The hosted limiter shares the Chaotic Matter file. The build identifier in the HTML for this release begins with `55d0f17aa0b3`.
+The build produces [index.html](index.html), [spectral-worklet.js](spectral-worklet.js), [chaotic-worklet.js](chaotic-worklet.js) and [source-lines.js](src/ui/source-lines.js). Keep the two worklets beside the HTML. The hosted limiter shares the Chaotic Matter file. The build identifier in the HTML for this release begins with `5da7f448b2ac`.
 
 For full audio processing, [serve the web directory locally](../../README.md#run-locally) and open [Canvas](http://127.0.0.1:8000/canvas/). Opening the HTML directly uses native output protection. The browser build includes factory percussion sounds and 18 rendered French lines. [Material credits](../../THIRD_PARTY_NOTICES.md) cover the fitted Spectral Matter models. The [Mac Studio download](../presque/README.md) has its own version and setup.

@@ -203,6 +203,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shade) 45%,transparent)}
 #changeLog{width:min(580px,94vw);max-height:85dvh;padding:0;overflow:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
 #changeLog h2{margin:0;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;background:var(--panel);position:sticky;top:0;border-bottom:1px solid var(--edge);font-size:16px}
 #changeLog button{font-size:12px}
+#changeLog a{color:var(--a);text-underline-offset:2px}
 #changeLog section{margin:0 22px;padding:20px 0;border-bottom:1px solid var(--edge)}
 #changeLog h3{margin:0 0 10px;font-size:13px;color:var(--a)}
 #changeLog p{font:15px/1.45 Arial,sans-serif;margin:8px 0 0}
@@ -440,7 +441,14 @@ body{--mixH:min(302px,43dvh)}
 <dialog id="performance" aria-label="Performance preview"><canvas></canvas><div class="line"><button class="stagePlay"></button><button class="stageSound"></button><div class="masterStrip" id="stageMaster" role="group" aria-label="Master output"></div><div class="stereoVU" id="stageMeter" role="group" aria-label="Stereo master meter"></div><button class="reset">Reset view</button><button class="exit">Canvas ×</button></div><small>STAGE / 01   ·   Drag to orbit   /   Pinch or scroll to zoom</small></dialog>
 <dialog id="changeLog" aria-labelledby="changeTitle">
 <h2><span id="changeTitle">Canvas change log</span><button id="closeChanges" autofocus>Close ×</button></h2>
+<section><h3><time datetime="2027-01-02">2 January 2027</time></h3>
+<p><b>Canvas mixer.</b> Open Mixer beside Drive. Each instrument gets its own channel with a fader, pan, mute and solo. Open ··· for gain, EQ and shared reverb and delay sends. The mix saves with your composition.</p>
+<p><b>Stereo limiter.</b> A new lookahead limiter helps keep voices clear over deep kicks. The master strip shows gain reduction (GR). If it stays high, lower the loudest channel.</p>
+<p><b>Public source.</b> The <a href="https://github.com/GritCorp/semaforms-library/tree/main/web/canvas" target="_blank" rel="noopener noreferrer">Canvas library</a> now includes all 76 elements, the mixer and the build guide.</p></section>
+<section><h3><time datetime="2027-01-01">1 January 2027</time></h3>
+<p><b>Presque.</b> Add Presque from the Voice family or <a href="?element=VOX-01" target="_blank" rel="noopener">open Presque on its own</a>. Enable Sound to hear three recorded French scenes. Flip right to Voices for live device speech without effects or recording. Pocket TTS and Mistral Voxtral run locally through the separate Mac Studio download.</p></section>
 <section><h3><time datetime="2026-12-31">31 December 2026</time></h3>
+<p><b>Triptych beat loop.</b> Choose File → Triptych beat loop demo, then enable Sound to start three sequencers and three eight-voice kits together at 185 BPM.</p>
 <p><b>Olive 808.</b> New visitors start with Euclidean Rings driving an eight-voice 808 kit at 74 BPM. Enable Sound to hear it. File → Restore example recalls the beat and its colours.</p>
 <p><b>Spin.</b> Flick a drawing on the Instrument or Visuals face. Faster flicks spin longer. Touch to stop, or hold still before releasing to set a precise angle.</p>
 <p><b>Percussion kits.</b> Open Kits on Percussive Matter to audition Matter 01, 808 and 909. Save your sounds in this browser or export a kit with its samples. Load into one pattern or all populated patterns on this element.</p></section>
@@ -449,7 +457,6 @@ body{--mixH:min(302px,43dvh)}
 <p><b>Percussive Matter.</b> Choose File → Percussive Matter demo, then enable Sound. Each Euclidean ring plays a matching synth or sample voice. Open Controls on the kit to shape timbre, envelopes, samples and mix.</p>
 <p><b>Euclidean Rings.</b> Start with three rings and expand to sixteen. Tap a dashed pad to copy all rings and linked sounds. Choose a manual launch time, set a chain or random pool, or use External to let another Euclidean ring change patterns.</p></section>
 <section><h3><time datetime="2026-12-29">29 December 2026</time></h3>
-<p><b>Canvas mixer · 2 January 2027.</b> Use Mixer beside Drive to balance instruments, solo channels, share effects and monitor peak limiting. Channel settings travel with the composition.</p>
 <p><b>Ridge and Ribbon.</b> Euclidean Rings drives Spectral Ridge and Difference Ribbon. Open File → Ridge and Ribbon to recall the composition.</p>
 <p><b>Master output.</b> The stereo meter shows left and right output levels with peak markers. Adjust Volume and Drive in Canvas or Stage. Both knobs affect playback and recordings, and save with your patch. Drag up or right to increase, down or left to decrease. You can also use the arrow keys. Double-click to reset.</p>
 <p><b>Sequencers.</b> Multiple Playheads and Euclidean Rings now drive other instruments silently. Start, Play/Pause and Stop replace the volume control. Route lanes A and B or rings A, B and C in Connect.</p>
